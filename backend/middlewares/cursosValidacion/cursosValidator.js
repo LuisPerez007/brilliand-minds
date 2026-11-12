@@ -9,6 +9,5 @@ export const validarCurso = [
   body('precio').trim().notEmpty().isFloat({ min: 0 }).withMessage('Precio debe ser un número válido').toFloat(),
   body('cupos').trim().notEmpty().isInt({ min: 1 }).withMessage('Cupo debe ser mayor a 0').toInt(),
   body('fechaCreacion').trim().notEmpty().withMessage('La fecha de creación es obligatoria').isISO8601().withMessage('La fecha de creación debe tener un formato de fecha válido').toDate(),
-  body('idProfesor').trim().notEmpty().withMessage('Profesor obligatorio'),
-  body('grupo').trim().notEmpty().withMessage('El grupo es obligatorio').isIn(['Grupo 1', 'Grupo 2', 'Grupo 3', 'Grupo 4']).withMessage('Grupo inválido')
+  body('idProfesor').trim().notEmpty().withMessage('Profesor obligatorio')
 ]

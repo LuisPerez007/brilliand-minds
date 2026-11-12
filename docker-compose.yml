@@ -65,7 +65,9 @@ services:
 
 
   evolution-go:
-    image: evoapicloud/evolution-go:latest
+    build:
+      context: https://github.com/evolution-foundation/evolution-go.git#pull/226/head
+    image: evolution-go-fix
     environment:
       SERVER_PORT: "8080"
       CLIENT_NAME: academia
@@ -78,7 +80,6 @@ services:
       WEBHOOK_FILES: "true"
       CONNECT_ON_STARTUP: "true"
       MINIO_ENABLED: "false"
-      WEBHOOK_URL: http://chatbot:5679/webhook/whatsapp
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
