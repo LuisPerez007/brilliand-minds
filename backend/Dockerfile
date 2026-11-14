@@ -4,5 +4,5 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN ln -s inscripcionController.js controllers/inscripcioncontroller.js
-CMD ["npm", "run","dev"]
+CMD ["node", "server.js"]
 EXPOSE 5000
