@@ -6,7 +6,7 @@ const frontendURL = process.env.NODE_ENV === 'production'
 
 const opcionesCors = {
   origin: frontendURL,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'], 
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
   optionsSuccessStatus: 200,
   credentials: true // Permite el envío de cookies/tokens
 }

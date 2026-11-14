@@ -1,8 +1,10 @@
 import axios from 'axios'
 import { getAccessToken, setAccessToken, clearAccessToken } from '../services/authSession'
 
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000'
+
 const api = axios.create({
-  baseURL: 'http://localhost:5000',
+  baseURL: API_URL,
   withCredentials: true,
 })
 
@@ -50,11 +52,7 @@ api.interceptors.response.use(
       refreshEnProceso = true
 
       try {
-        const respuesta = await axios.post(
-          'http://localhost:5000/refresh',
-          {},
-          { withCredentials: true },
-        )
+        const respuesta = await axios.post(`${API_URL}/refresh`, { withCredentials: true })
         const nuevoToken = respuesta.data.token
         setAccessToken(nuevoToken)
         originalRequest.headers.Authorization = `Bearer ${nuevoToken}`
