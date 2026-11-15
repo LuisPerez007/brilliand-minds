@@ -52,7 +52,7 @@ api.interceptors.response.use(
       refreshEnProceso = true
 
       try {
-        const respuesta = await axios.post(`${API_URL}/refresh`, { withCredentials: true })
+        const respuesta = await axios.post(`${API_URL}/refresh`, {}, { withCredentials: true })
         const nuevoToken = respuesta.data.token
         setAccessToken(nuevoToken)
         originalRequest.headers.Authorization = `Bearer ${nuevoToken}`

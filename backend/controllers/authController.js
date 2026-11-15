@@ -26,15 +26,16 @@ const crearRefreshToken = (usuario) => {
 }
 
 const guardarRefreshTokenEnCookie = (res, token) => {
+  const esProduccion = process.env.NODE_ENV === 'production'
+
   res.cookie('refreshToken', token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: esProduccion ? 'none' : 'lax',
+    secure: esProduccion,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/'
   })
 }
-
 const leerCookie = (req, nombre) => {
   const cookies = req.headers.cookie || ''
   const valor = cookies
