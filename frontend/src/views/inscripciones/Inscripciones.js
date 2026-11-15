@@ -10,7 +10,7 @@ import {
 import { useInscripciones } from './hooks/useInscripciones.js'
 import TablaInscripciones from './components/TablaInscripciones'
 import TablaCursos from './components/TablaCursos.js'
-import TablaProfesores from './components/tablaProfesores.js'
+import TablaProfesores from './components/TablaProfesores.js'
 import { generarReporteInscripcionesPdf } from '../utils/generarReporteInscripcionesPdf.js'
 import { FeedbackAlert } from '../../components'
 import { useEffect, useState } from 'react'
