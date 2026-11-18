@@ -4,7 +4,7 @@ import ProfesorFormulario from './componets/ProfesorFormulario'
 import ProfesorTable from './componets/ProfesorTable'
 import { useProfesores } from './hooks/useProfesores'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
-import { FeedbackAlert, PageHeader } from '../../components'
+import { FeedbackAlert } from '../../components'
 
 const Profesores = () => {
   const [modalVisible, setModalVisible] = useState(false)
@@ -60,25 +60,12 @@ const Profesores = () => {
 
   return (
     <div className="profesores-page__container">
-      <PageHeader
-        eyebrow="Gestión académica"
-        title="Profesores"
-        description="Administra el equipo docente y sus especialidades."
-        actions={
-          <CButton
-            color="primary"
-            onClick={() => setModalVisible(true)}
-            className="profesores-page__cta"
-          >
-            Registrar Profesor
-          </CButton>
-        }
-      />
       {!modalVisible && (
         <FeedbackAlert feedback={feedback || feedback1} onClose={limpiarFeedback} />
       )}
       <ProfesorTable
         profesor={profesor}
+        onRegistrarProfesor={() => setModalVisible(true)}
         seleccionarProfesor={seleccionarProfesorDesdeTabla}
         eliminarProfesor={eliminarProfesor}
         profesorParaEliminar={profesorParaEliminar}

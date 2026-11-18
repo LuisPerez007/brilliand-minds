@@ -1,13 +1,8 @@
 import {
-  CNav,
-  CNavItem,
-  CNavLink,
   CButton,
   CButtonGroup,
-  CCol,
   CFormInput,
   CFormSelect,
-  CRow,
   CModal,
   CModalBody,
   CModalFooter,
@@ -28,6 +23,7 @@ import { SectionCard, StatusBadge, LoadingState, EmptyState } from '../../../com
 
 const ProfesorTable = ({
   profesor,
+  onRegistrarProfesor,
   seleccionarProfesor,
   eliminarProfesor,
   profesorParaEliminar,
@@ -38,9 +34,8 @@ const ProfesorTable = ({
   ejecutarHabilitarUsuario,
   cargarProfesor,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({})
+  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
   const obtenerNombreCompleto = (profe) =>
     [profe.nombre, profe.a_paterno, profe.a_materno].filter(Boolean).join(' ')
   const normalizarTexto = (texto) =>
@@ -50,12 +45,6 @@ const ProfesorTable = ({
       .toLowerCase()
   const estadosProfesor = [...new Set(profesor.map((profe) => profe.estado || 'Sin estado'))]
   const profesoresFiltrados = profesor.filter((profe) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(obtenerNombreCompleto(profe)).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(profe.ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(profe.telefono).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(profe.email).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(profe.especialidad).includes(normalizarTexto(searchTerm))
     const coincideProfesor = normalizarTexto(obtenerNombreCompleto(profe)).includes(
       normalizarTexto(filtrosColumna.profesor),
     )
@@ -84,7 +73,6 @@ const ProfesorTable = ({
       normalizarTexto(profe.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
 
     return (
-      coincideBusquedaGlobal &&
       coincideProfesor &&
       coincideCi &&
       coincideTelefono &&
@@ -145,48 +133,30 @@ const ProfesorTable = ({
     </CTableHeaderCell>
   )
 
-  const [pestañaActiva, setPestañaActiva] = useState('Activos')
-  const profesoresVisibles = profesoresFiltrados.filter((profe) =>
-    pestañaActiva === 'Activos' ? profe.estado === 'Activo' : profe.estado === 'Inactivo',
-  )
+  const profesoresVisibles = profesoresFiltrados
 
   return (
     <SectionCard
-      title="Profesores registrados"
-      description={`${profesor.length} profesor${profesor.length === 1 ? '' : 'es'} en el sistema`}
+      actions={
+        <div className="profesor-table__section-header">
+          <h2 className="bm-section-card-title profesor-table__section-title">
+            Profesores registrados
+          </h2>
+          <div className="profesor-table__section-summary">
+            <p className="bm-section-card-description mb-0">
+              {profesor.length} profesor{profesor.length === 1 ? '' : 'es'} en el sistema
+            </p>
+            <CButton
+              color="primary"
+              onClick={onRegistrarProfesor}
+              className="profesores-page__cta"
+            >
+              Registrar Profesor
+            </CButton>
+          </div>
+        </div>
+      }
     >
-      <CRow className="mb-3 profesor-table__search-row align-items-center">
-        <CCol md={5} lg={4} className="ms-auto profesor-table__search-col">
-          <CFormInput
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Buscar profesor..."
-            aria-label="Buscar profesor por nombre"
-            className="profesor-search__input"
-          />
-        </CCol>
-        <CCol xs="auto" className="d-flex justify-content-end">
-          <CNav variant="tabs" className="profesor-table__nav-tabs">
-            <CNavItem>
-              <CNavLink
-                active={pestañaActiva === 'Activos'}
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setPestañaActiva(pestañaActiva === 'Activos' ? 'Inactivos' : 'Activos')
-                }
-                className={
-                  pestañaActiva === 'Activos'
-                    ? 'profesor-table__view-tab profesor-table__view-tab--active'
-                    : 'profesor-table__view-tab profesor-table__view-tab--inactive'
-                }
-              >
-                {pestañaActiva === 'Activos' ? '🔴 Dados de Baja' : '🟢 Activos'}
-              </CNavLink>
-            </CNavItem>
-          </CNav>
-        </CCol>
-      </CRow>
-
       {cargando ? (
         <LoadingState label="Cargando profesores..." />
       ) : profesor.length === 0 ? (
@@ -262,7 +232,7 @@ const ProfesorTable = ({
                         >
                           Editar
                         </CButton>
-                        {pestañaActiva === 'Activos' ? (
+                        {profe.estado === 'Activo' ? (
                           <CButton
                             color="danger"
                             variant="outline"
