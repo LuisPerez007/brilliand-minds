@@ -727,6 +727,7 @@ const EstudianteTable = ({
             className="estudiante-form__input estudiante-form__select bm-multi-select"
             aria-describedby="estudiante-cursos-ayuda"
           >
+            {console.log('Cursos disponibles:', cursos)}
             {cursos.map((curs) => (
               <option key={curs.id_curso} value={curs.id_curso}>
                 {curs.nombre}
