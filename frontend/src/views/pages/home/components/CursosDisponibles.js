@@ -18,7 +18,6 @@ import respaldoCursos from '../../../../assets/images/respaldoCursosWeb.jpg'
 
 const DIAS_PARA_INSCRIBIRSE = 10
 
-// Convierte "2026-04-15T11:17:15.136Z" a fecha local sin problemas de zona horaria
 const parsearFecha = (valor) => {
   if (!valor) return null
   const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
@@ -37,7 +36,6 @@ const obtenerEstadoCurso = (curso) => {
   const creacion = parsearFecha(curso.fecha_creacion)
   const fin = parsearFecha(curso.fecha_fin)
 
-  // Ya terminó
   if (fin && hoy > fin) {
     return {
       texto: 'TERMINADO',
@@ -47,7 +45,6 @@ const obtenerEstadoCurso = (curso) => {
     }
   }
 
-  // Aún no inicia: botón normal
   if (!creacion || hoy < creacion) {
     return {
       texto: 'Preinscribirse',
@@ -57,7 +54,6 @@ const obtenerEstadoCurso = (curso) => {
     }
   }
 
-  // Ya inició: se cuentan los 10 días desde fecha_creacion
   const limite = new Date(creacion)
   limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
 
@@ -78,7 +74,24 @@ const obtenerEstadoCurso = (curso) => {
   }
 }
 
-// Estilo común para que los badges llenen su espacio y queden centrados
+const prioridadEstado = (curso) => {
+  const estado = obtenerEstadoCurso(curso)
+  if (estado.texto === 'Preinscribirse') return 1
+  if (estado.texto === 'EN CURSO' && estado.puedeInscribirse) return 2
+  if (estado.texto === 'EN CURSO') return 3
+  return 4
+}
+
+const ordenarCursos = (cursos) =>
+  [...cursos].sort((a, b) => {
+    const diferencia = prioridadEstado(a) - prioridadEstado(b)
+    if (diferencia !== 0) return diferencia
+
+    const fechaA = parsearFecha(a.fecha_creacion)?.getTime() ?? 0
+    const fechaB = parsearFecha(b.fecha_creacion)?.getTime() ?? 0
+    return fechaA - fechaB
+  })
+
 const estiloBadge = {
   flex: 1,
   minWidth: 0,
@@ -107,7 +120,7 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
 
   return (
     <CRow className="g-4">
-      {cursos.map((curso) => {
+      {ordenarCursos(cursos).map((curso) => {
         const unidad =
           curso.duracion && typeof curso.duracion === 'object'
             ? Object.keys(curso.duracion)[0]
@@ -168,7 +181,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                   {curso.descripcion || 'Curso specialized para impulsar tus habilidades.'}
                 </CCardText>
 
-                {/* Fila 1: duración y precio */}
                 <div className="d-flex gap-2 mb-2">
                   <CBadge color="primary" style={estiloBadge}>
                     {unidad && valor
@@ -180,7 +192,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                   </CBadge>
                 </div>
 
-                {/* Fila 3: fecha de inicio y fin en una sola fila */}
                 <div className="d-flex gap-2 mb-3">
                   <CBadge color="info" style={estiloBadge}>
                     <CIcon icon={cilCalendar} className="me-1" />
@@ -192,7 +203,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                   </CBadge>
                 </div>
 
-                {/* Fila 2: cupos */}
                 <div className="d-flex gap-2 mb-2">
                   <CBadge color="warning" style={estiloBadge}>
                     <CIcon icon={cilPeople} className="me-1" />
