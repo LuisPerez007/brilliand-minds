@@ -19,22 +19,74 @@ export const getProfesor = async (req, res) => {
 }
 
 export const postProfesor = async (req, res) => {
+  const client = await dataBase.connect()
   try {
     const { nombre, apellidoPaterno, apellidoMaterno, ci, telefono, email, especialidad } = req.body
     const emailFinal = (email && email.trim() !== '') ? email.trim() : null
     const datos = {
-      usuario: emailFinal || telefono,
+      usuario: emailFinal || (telefono ? String(telefono).trim() : null),
       password: ci,
       role: 'profesor'
     }
-    const idUsuario = await postUsuario(datos)
+
+    if (!datos.usuario) {
+      return res.status(400).json({
+        error: 'usuario_requerido',
+        message: 'Debes indicar un correo electrónico o un teléfono.'
+      })
+    }
+
+    await client.query('BEGIN')
+
+    const usuarioExistente = await client.query(
+      'SELECT 1 FROM usuarios WHERE email = $1 LIMIT 1',
+      [datos.usuario]
+    )
+    if (usuarioExistente.rowCount > 0) {
+      const tipoUsuario = emailFinal ? 'correo electrónico' : 'número de teléfono'
+      await client.query('ROLLBACK')
+      return res.status(400).json({
+        error: 'usuario_duplicado',
+        message: `Ya existe un usuario registrado con ese ${tipoUsuario}.`
+      })
+    }
+
+    const ciExistente = await client.query(
+      'SELECT 1 FROM profesor WHERE ci = $1 LIMIT 1',
+      [ci]
+    )
+    if (ciExistente.rowCount > 0) {
+      await client.query('ROLLBACK')
+      return res.status(400).json({
+        error: 'ci_duplicado',
+        message: 'El documento de identidad ya está registrado para otro profesor.'
+      })
+    }
+
+    if (emailFinal) {
+      const emailProfesorExistente = await client.query(
+        'SELECT 1 FROM profesor WHERE email = $1 LIMIT 1',
+        [emailFinal]
+      )
+      if (emailProfesorExistente.rowCount > 0) {
+        await client.query('ROLLBACK')
+        return res.status(400).json({
+          error: 'email_duplicado',
+          message: 'El correo electrónico ya está registrado para otro profesor.'
+        })
+      }
+    }
+
+    const idUsuario = await postUsuario(datos, client)
 
     console.log(req.body, 'aqui mostarndo frontend')
-    const result = await dataBase.query(
-    `INSERT INTO profesor 
-    (nombre, a_paterno, a_materno, ci, telefono, email, especialidad, id_usuario) 
+    const result = await client.query(
+    `INSERT INTO profesor
+    (nombre, a_paterno, a_materno, ci, telefono, email, especialidad, id_usuario)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
     [nombre, apellidoPaterno, apellidoMaterno, ci, telefono, emailFinal, especialidad, idUsuario])
+
+    await client.query('COMMIT')
     console.log(result.rows)
     res.status(201).json({
       message: 'Profesor creado con éxito',
@@ -42,6 +94,7 @@ export const postProfesor = async (req, res) => {
       Contraceña: ci
     })
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
     console.error(error)
     if (error.code === '23505') {
       return res.status(400).json({
@@ -51,6 +104,8 @@ export const postProfesor = async (req, res) => {
     }
 
     res.status(500).json({ error: 'error_interno', message: 'Error interno en el servidor' })
+  } finally {
+    client.release()
   }
 }
 

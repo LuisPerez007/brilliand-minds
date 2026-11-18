@@ -41,7 +41,7 @@ export const obtenerCalificacionesDelEstudiante = (idCurso, idUsuario) => {
 
 export const obtenerCursosNoInscritosDelEstudiante = async (idUsuario) => {
   const informe = await dataBase.query(`
-  SELECT cur.id_curso, cur.nombre AS materia, cur.descripcion, cur.duracion, cur.costo, cur.cupo_total
+  SELECT cur.id_curso, cur.nombre AS materia, cur.descripcion, cur.fecha_creacion, (cur.fecha_creacion + cur.duracion) as fecha_fin, cur.duracion, cur.costo, cur.cupo_total
   FROM curso cur
   WHERE cur.id_curso NOT IN (
   SELECT ins.id_curso
