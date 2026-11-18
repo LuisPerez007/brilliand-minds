@@ -1,4 +1,4 @@
-import { cilPeople, cilCalendar } from '@coreui/icons'
+import { cilPeople } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 import {
   CAlert,
@@ -15,68 +15,6 @@ import {
 } from '@coreui/react'
 import { useNavigate } from 'react-router-dom'
 import respaldoCursos from '../../../../assets/images/respaldoCursosWeb.jpg'
-
-const DIAS_PARA_INSCRIBIRSE = 10
-
-// Convierte "2026-04-15T11:17:15.136Z" a fecha local sin problemas de zona horaria
-const parsearFecha = (valor) => {
-  if (!valor) return null
-  const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
-  return new Date(anio, mes - 1, dia)
-}
-
-const formatearFecha = (valor) => {
-  const fecha = parsearFecha(valor)
-  return fecha ? fecha.toLocaleDateString('es-BO') : 'Sin definir'
-}
-
-const obtenerEstadoCurso = (curso) => {
-  const hoy = new Date()
-  hoy.setHours(0, 0, 0, 0)
-
-  const creacion = parsearFecha(curso.fecha_creacion)
-  const fin = parsearFecha(curso.fecha_fin)
-
-  // Ya terminó
-  if (fin && hoy > fin) {
-    return {
-      texto: 'TERMINADO',
-      color: 'danger',
-      puedeInscribirse: false,
-      ayuda: 'El curso ya terminó',
-    }
-  }
-
-  // Aún no inicia: botón normal
-  if (!creacion || hoy < creacion) {
-    return {
-      texto: 'Preinscribirse',
-      color: 'primary',
-      puedeInscribirse: true,
-      ayuda: '',
-    }
-  }
-
-  // Ya inició: se cuentan los 10 días desde fecha_creacion
-  const limite = new Date(creacion)
-  limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
-
-  if (hoy <= limite) {
-    return {
-      texto: 'EN CURSO',
-      color: 'success',
-      puedeInscribirse: true,
-      ayuda: 'Se puede inscribir',
-    }
-  }
-
-  return {
-    texto: 'EN CURSO',
-    color: 'danger',
-    puedeInscribirse: false,
-    ayuda: 'Ya no se puede inscribir',
-  }
-}
 
 const CursosDisponibles = ({ cursos, loading, error }) => {
   const navigate = useNavigate()
@@ -107,7 +45,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
           months: 'meses',
           weeks: 'semanas',
         }
-        const estado = obtenerEstadoCurso(curso)
 
         return (
           <CCol key={curso.id_curso} sm={6} lg={3}>
@@ -120,12 +57,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                   alt={`Curso de ${curso.materia}`}
                   className="object-fit-cover"
                   height={180}
-                  style={{
-                    width: '100%',
-                    height: '180px',
-                    objectFit: 'cover',
-                    borderRadius: '12px',
-                  }}
                 />
                 {curso.autorImagen && (
                   <div
@@ -133,7 +64,6 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                     style={{
                       backgroundColor: 'rgba(0, 0, 0, 0.55)',
                       color: 'white',
-                      borderBottomLeftRadius: '12px',
                     }}
                   >
                     Foto de{' '}
@@ -162,49 +92,20 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                 <CCardText className="text-body-secondary flex-grow-1">
                   {curso.descripcion || 'Curso specialized para impulsar tus habilidades.'}
                 </CCardText>
-
-                {/* Fila 1: duración y precio */}
-                <div className="d-flex flex-wrap gap-2 mb-2">
+                <div className="d-flex flex-wrap gap-2 mb-3">
                   <CBadge color="info">
                     {unidad && valor
                       ? `${valor} ${unidades[unidad] || unidad}`
                       : 'Duración por confirmar'}
                   </CBadge>
-                  <CBadge color="success">Bs. {curso.costo ?? 'Por confirmar'}</CBadge>
-                </div>
-
-                {/* Fila 2: cupos */}
-                <div className="d-flex flex-wrap gap-2 mb-2">
                   <CBadge color="secondary">
                     <CIcon icon={cilPeople} className="me-1" />
                     {curso.cupo_total ?? '---'} cupos
                   </CBadge>
+                  <CBadge color="success">Bs. {curso.costo ?? 'Por confirmar'}</CBadge>
                 </div>
-
-                {/* Fila 3: fecha de inicio y fin */}
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <CBadge color="light" textColor="dark">
-                    <CIcon icon={cilCalendar} className="me-1" />
-                    Inicio: {formatearFecha(curso.fecha_creacion)}
-                  </CBadge>
-                  <CBadge color="light" textColor="dark">
-                    <CIcon icon={cilCalendar} className="me-1" />
-                    Fin: {formatearFecha(curso.fecha_fin)}
-                  </CBadge>
-                </div>
-
-                <CButton
-                  color={estado.color}
-                  className="mt-auto"
-                  title={estado.ayuda}
-                  aria-disabled={!estado.puedeInscribirse}
-                  style={{ cursor: estado.puedeInscribirse ? 'pointer' : 'not-allowed' }}
-                  onClick={() => {
-                    if (!estado.puedeInscribirse) return
-                    navigate('/register')
-                  }}
-                >
-                  {estado.texto}
+                <CButton color="primary" className="mt-auto" onClick={() => navigate('/register')}>
+                  Preinscribirse
                 </CButton>
               </CCardBody>
             </CCard>
