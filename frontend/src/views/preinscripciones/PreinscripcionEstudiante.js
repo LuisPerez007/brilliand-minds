@@ -115,11 +115,6 @@ const PreinscripcionEstudiante = () => {
 
   return (
     <div className="preinscripciones-page__container">
-      <PageHeader
-        eyebrow="Admisiones"
-        title="Preinscripciones"
-        description="Revisa y gestiona las solicitudes de nuevos estudiantes."
-      />
       <FeedbackAlert feedback={solicitudParaAprobar ? null : feedback} onClose={limpiarFeedback} />
       <PreinscripcionTable
         preinscripciones={preinscripciones}
