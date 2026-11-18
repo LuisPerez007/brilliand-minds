@@ -29,7 +29,7 @@ const PreinscripcionTable = ({
   cargando,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({})
+  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Pendiente' })
   const normalizarTexto = (texto) =>
     String(texto || '')
       .normalize('NFD')
@@ -42,10 +42,9 @@ const PreinscripcionTable = ({
     if (estadoNormalizado.includes('pend')) return 'pendiente'
     return 'otro'
   }
-  const estadosPreinscripcion = [
-    ...new Set(preinscripciones.map((preIns) => preIns.estado || 'pendiente')),
-  ]
+  const estadosPreinscripcion = ['Pendiente', 'Rechazada']
   const preinscripcionesFiltradas = preinscripciones.filter((preIns) => {
+    const noEsAprobada = obtenerVarianteEstado(preIns.estado) !== 'aprobada'
     const coincideEstado =
       !filtrosColumna.estado ||
       normalizarTexto(preIns.estado || 'pendiente') === normalizarTexto(filtrosColumna.estado)
@@ -77,6 +76,7 @@ const PreinscripcionTable = ({
     )
 
     return (
+      noEsAprobada &&
       coincideEstado &&
       coincideFechaSolicitud &&
       coincideSolicitante &&

@@ -62,7 +62,7 @@ const EstudianteTable = ({
     telefono: '',
     email: '',
     registro: '',
-    estado: '',
+    estado: 'Activo',
   })
   const normalizarTexto = (texto) =>
     String(texto || '')
