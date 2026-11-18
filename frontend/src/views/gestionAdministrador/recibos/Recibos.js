@@ -31,9 +31,10 @@ const Recibos = () => {
       <CCard className="recibos-page__card mb-4">
         <CCardBody className="recibos-page__body">
           <CRow className="align-items-center mb-3 recibos-page__header">
+            <CCol xs={12}>
+              <h4 className="recibos-page__title text-center">Historial de Recibos de Caja</h4>
+            </CCol>
             <CCol md={6}>
-              <div className="recibos-page__eyebrow">Gestión financiera</div>
-              <h4 className="recibos-page__title">Historial de Recibos de Caja</h4>
               <div className="recibos-page__totals">
                 <span className="recibos-badge">total de recibos: {recibos.length}</span>
                 <span className="recibos-badge recibos-badge--accent">
