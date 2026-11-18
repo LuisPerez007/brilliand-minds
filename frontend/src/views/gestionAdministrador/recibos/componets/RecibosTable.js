@@ -358,10 +358,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
   }
 
   return (
-    <SectionCard
-      title="Resumen por padre o tutor"
-      description="Cada padre o tutor aparece una sola vez con el total de sus pagos."
-    >
+    <SectionCard description="Resumen por padre de familia.">
       <div className="table-responsive table-recibos__wrapper">
         <CTable align="middle" hover className="table-recibos__table">
           <CTableHead>
