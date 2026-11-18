@@ -9,27 +9,8 @@
   box-shadow: var(--shadow-sm) !important;
 }
 
-.pagos-search__row {
-  margin-bottom: 1rem !important;
-}
-
-.pagos-search__col {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.pagos-search__input {
-  min-height: 2.9rem;
-  border-radius: var(--radius-md) !important;
-  border: 1px solid rgba(147, 197, 253, 0.45) !important;
-  background: rgba(255, 255, 255, 0.9) !important;
-  color: var(--text-primary) !important;
-  box-shadow: none !important;
-}
-
-.pagos-search__input:focus {
-  border-color: var(--brand-primary) !important;
-  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15) !important;
+.pagos-card__wrapper .bm-section-card-header {
+  text-align: center;
 }
 
 .table-pago__wrapper {
@@ -153,21 +134,9 @@ html[data-coreui-theme='dark'] .pagos-card__wrapper {
   box-shadow: 0 10px 25px rgba(2, 6, 23, 0.3) !important;
 }
 
-html[data-coreui-theme='dark'] .pagos-search__input,
-html[data-coreui-theme='dark'] .pagos-search__input:focus,
 html[data-coreui-theme='dark'] .table-pago__head,
 html[data-coreui-theme='dark'] .table-pago__cell {
   color: rgba(255, 255, 255, 0.9) !important;
-}
-
-html[data-coreui-theme='dark'] .pagos-search__input {
-  background: #14151f !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-html[data-coreui-theme='dark'] .pagos-search__input:focus {
-  border-color: var(--brand-primary) !important;
-  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.2) !important;
 }
 
 html[data-coreui-theme='dark'] .table-pago__wrapper {
@@ -223,14 +192,6 @@ html[data-coreui-theme='dark'] .pagos-table__empty {
 }
 
 @media (max-width: 767.98px) {
-  .pagos-search__col {
-    justify-content: stretch;
-  }
-
-  .pagos-search__input {
-    width: 100%;
-  }
-
   .table-pago__head,
   .table-pago__cell {
     padding: 0.8rem 0.7rem !important;

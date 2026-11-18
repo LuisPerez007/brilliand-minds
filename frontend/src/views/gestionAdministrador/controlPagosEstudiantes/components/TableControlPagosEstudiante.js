@@ -2,10 +2,8 @@ import {
   CAlert,
   CButton,
   CButtonGroup,
-  CCol,
   CFormInput,
   CFormSelect,
-  CRow,
   CModal,
   CModalBody,
   CModalFooter,
@@ -31,24 +29,22 @@ const TableControlPagosEstudiante = ({
   marcarInscripcionComoPagada,
   pagoEnProceso,
 }) => {
-  const pagosPendientes = listaEstudiantesNoPagados ?? []
+  const pagosPendientes = (listaEstudiantesNoPagados ?? []).filter(
+    (pago) =>
+      String(pago.estado_pago || '')
+        .trim()
+        .toUpperCase() === 'PENDIENTE',
+  )
   const [tutorSeleccionado, setTutorSeleccionado] = useState(null)
-  const [searchTerm, setSearchTerm] = useState('')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({})
+  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'PENDIENTE' })
   const normalizarTexto = (texto) =>
     String(texto || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
-  const estadosPago = [...new Set(pagosPendientes.map((pago) => pago.estado_pago || 'pendiente'))]
+  const estadosPago = ['PENDIENTE']
   const pagosFiltrados = pagosPendientes.filter((pago) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(pago.estudiante).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(pago.ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(pago.telefono).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(pago.materia).includes(normalizarTexto(searchTerm))
-
     const coincideFecha =
       !filtrosColumna.inscripcion ||
       (() => {
@@ -78,7 +74,6 @@ const TableControlPagosEstudiante = ({
       normalizarTexto(pago.estado_pago || 'pendiente') === normalizarTexto(filtrosColumna.estado)
 
     return (
-      coincideBusquedaGlobal &&
       coincideFecha &&
       coincideEstudiante &&
       coincideCi &&
@@ -168,17 +163,6 @@ const TableControlPagosEstudiante = ({
       description={`${pagosPendientes.length} inscripción${pagosPendientes.length === 1 ? '' : 'es'} pendiente${pagosPendientes.length === 1 ? '' : 's'}`}
       className="pagos-card__wrapper text-body"
     >
-      <CRow className="mb-3 pagos-search__row">
-        <CCol md={5} className="ms-auto pagos-search__col">
-          <CFormInput
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Buscar estudiante..."
-            aria-label="Buscar estudiante por nombre"
-            className="pagos-search__input"
-          />
-        </CCol>
-      </CRow>
       {pagosPendientes.length === 0 ? (
         <div className="bm-table-empty pagos-table__empty">
           <strong>No hay pagos pendientes</strong>
