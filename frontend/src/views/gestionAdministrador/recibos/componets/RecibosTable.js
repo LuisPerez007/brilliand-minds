@@ -224,10 +224,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
 
   if (padreSeleccionado) {
     return (
-      <SectionCard
-        title="Pagos del padre o tutor"
-        description="Detalle de los recibos registrados para el padre o tutor seleccionado."
-      >
+      <SectionCard description="Detalle de los recibos registrados para el padre o tutor seleccionado.">
         <div className="recibos-detail__summary">
           <div>
             <div className="recibos-detail__label">Padre/Tutor</div>
