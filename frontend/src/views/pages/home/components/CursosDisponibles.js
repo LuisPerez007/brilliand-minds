@@ -170,7 +170,7 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
 
                 {/* Fila 1: duración y precio */}
                 <div className="d-flex gap-2 mb-2">
-                  <CBadge color="info" style={estiloBadge}>
+                  <CBadge color="primary" style={estiloBadge}>
                     {unidad && valor
                       ? `${valor} ${unidades[unidad] || unidad}`
                       : 'Duración por confirmar'}
@@ -180,23 +180,23 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                   </CBadge>
                 </div>
 
-                {/* Fila 2: cupos */}
-                <div className="d-flex gap-2 mb-2">
-                  <CBadge color="secondary" style={estiloBadge}>
-                    <CIcon icon={cilPeople} className="me-1" />
-                    {curso.cupo_total ?? '---'} cupos
-                  </CBadge>
-                </div>
-
                 {/* Fila 3: fecha de inicio y fin en una sola fila */}
                 <div className="d-flex gap-2 mb-3">
                   <CBadge color="info" style={estiloBadge}>
                     <CIcon icon={cilCalendar} className="me-1" />
-                    Inicio: {formatearFecha(curso.fecha_creacion)}
+                    Ini: {formatearFecha(curso.fecha_creacion)}
                   </CBadge>
-                  <CBadge color="secondary" style={estiloBadge}>
+                  <CBadge color="dark" style={estiloBadge}>
                     <CIcon icon={cilCalendar} className="me-1" />
                     Fin: {formatearFecha(curso.fecha_fin)}
+                  </CBadge>
+                </div>
+
+                {/* Fila 2: cupos */}
+                <div className="d-flex gap-2 mb-2">
+                  <CBadge color="warning" style={estiloBadge}>
+                    <CIcon icon={cilPeople} className="me-1" />
+                    {curso.cupo_total ?? '---'} cupos
                   </CBadge>
                 </div>
 
