@@ -160,4 +160,4 @@ const TablePreinscripcionACursosEstudiantes = ({
     </>
   )
 }
-export default TablePreinscripcionACursosEstudiantess
+export default TablePreinscripcionACursosEstudiantes
