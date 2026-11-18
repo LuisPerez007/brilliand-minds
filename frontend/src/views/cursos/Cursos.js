@@ -3,7 +3,7 @@ import { CButton, CModal, CModalBody, CModalFooter, CModalHeader, CModalTitle } 
 import useCursos from './hooks/useCursos'
 import CursoFormulario from './components/CursoFormulario'
 import CursoTable from './components/CursoTable'
-import { FeedbackAlert, PageHeader } from '../../components'
+import { FeedbackAlert } from '../../components'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
 
 const Cursos = () => {
@@ -57,21 +57,10 @@ const Cursos = () => {
 
   return (
     <div className="cursos-page__container">
-      <PageHeader
-        title="Cursos registrados"
-        actions={
-          <CButton
-            color="primary"
-            onClick={() => setModalVisible(true)}
-            className="cursos-page__cta"
-          >
-            Registrar Curso
-          </CButton>
-        }
-      />
       <FeedbackAlert feedback={feedback} onClose={limpiarFeedback} />
       <CursoTable
         cursos={cursos}
+        onRegistrarCurso={() => setModalVisible(true)}
         seleccionarCurso={seleccionarCursoDesdeTabla}
         eliminarCurso={eliminarCurso}
         cursoParaEliminar={cursoParaEliminar}
