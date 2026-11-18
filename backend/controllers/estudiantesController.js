@@ -1,4 +1,5 @@
 import dataBase from '../db/dataBase.js'
+import bcrypt from 'bcryptjs'
 import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
 export const getEstudiantes = async (req, res) => {
   try {
@@ -106,24 +107,121 @@ export const postEstudiante = async (req, res) => {
 }
 
 export const putEstudiante = async (req, res) => {
+  const client = await dataBase.connect()
   try {
     const { id } = req.params
     const { nombre, apellidoPaterno, apellidoMaterno, ci, direccion, telefono, email, colegio, idTutor } = req.body
     const emailFinal = (email && email.trim() !== '') ? email.trim() : null
 
-    const actualizarEstudiante = await dataBase.query(`
-      UPDATE estudiante 
+    const usuarioNuevo = emailFinal || (telefono ? String(telefono).trim() : null)
+
+    if (!usuarioNuevo) {
+      return res.status(400).json({
+        error: 'usuario_requerido',
+        message: 'Debes indicar un correo electrónico o un teléfono.'
+      })
+    }
+
+    await client.query('BEGIN')
+
+    const actual = await client.query(
+      `SELECT est.ci, est.id_usuario, usu.email AS usuario_actual
+       FROM estudiante est
+       LEFT JOIN usuarios usu ON usu.id_usuarios = est.id_usuario
+       WHERE est.id_estudiante = $1`,
+      [id]
+    )
+    if (actual.rowCount === 0) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ message: 'El estudiante no existe' })
+    }
+    const { ci: ciActual, id_usuario: idUsuario, usuario_actual: usuarioActual } = actual.rows[0]
+
+    const cambiaUsuario = Boolean(idUsuario) && usuarioNuevo !== usuarioActual
+    const cambiaCi = Boolean(idUsuario) && String(ci) !== String(ciActual)
+
+    if (cambiaUsuario) {
+      const usuarioExistente = await client.query(
+        'SELECT 1 FROM usuarios WHERE email = $1 AND id_usuarios <> $2 LIMIT 1',
+        [usuarioNuevo, idUsuario]
+      )
+      if (usuarioExistente.rowCount > 0) {
+        await client.query('ROLLBACK')
+        const tipoUsuario = emailFinal ? 'correo electrónico' : 'número de teléfono'
+        return res.status(400).json({
+          error: 'usuario_duplicado',
+          message: `Ya existe un usuario registrado con ese ${tipoUsuario}.`
+        })
+      }
+    }
+
+    const ciExistente = await client.query(
+      'SELECT 1 FROM estudiante WHERE ci = $1 AND id_estudiante <> $2 LIMIT 1',
+      [ci, id]
+    )
+    if (ciExistente.rowCount > 0) {
+      await client.query('ROLLBACK')
+      return res.status(400).json({
+        error: 'ci_duplicado',
+        message: 'El documento de identidad ya está registrado para otro estudiante.'
+      })
+    }
+
+    if (emailFinal) {
+      const emailEstudianteExistente = await client.query(
+        'SELECT 1 FROM estudiante WHERE email = $1 AND id_estudiante <> $2 LIMIT 1',
+        [emailFinal, id]
+      )
+      if (emailEstudianteExistente.rowCount > 0) {
+        await client.query('ROLLBACK')
+        return res.status(400).json({
+          error: 'email_duplicado',
+          message: 'El correo electrónico ya está registrado para otro estudiante.'
+        })
+      }
+    }
+
+    if (cambiaUsuario) {
+      await client.query(
+        'UPDATE usuarios SET email = $1 WHERE id_usuarios = $2',
+        [usuarioNuevo, idUsuario]
+      )
+    }
+    if (cambiaCi) {
+      const hashContracenia = await bcrypt.hash(ci, 10)
+      await client.query(
+        'UPDATE usuarios SET password_hash = $1 WHERE id_usuarios = $2',
+        [hashContracenia, idUsuario]
+      )
+    }
+
+    const actualizarEstudiante = await client.query(`
+      UPDATE estudiante
       SET nombre = $1, a_paterno = $2, a_materno =$3, ci=$4, direccion = $5, telefono = $6, email = $7, colegio = $8, id_tutor = $9
       WHERE id_estudiante = $10  RETURNING *`,
     [nombre, apellidoPaterno, apellidoMaterno, ci, direccion, telefono, emailFinal, colegio, idTutor, id])
-    if (actualizarEstudiante.rowCount === 0) {
-      return res.status(404).json({ message: 'El estudiante no existe' })
-    }
+
+    await client.query('COMMIT')
     console.log(actualizarEstudiante.rows[0], 'se deberia actualizar')
     res.json(actualizarEstudiante.rows[0])
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
     console.error(error)
+    if (error.code === '23505') {
+      const mensajesDuplicado = {
+        usuarios_email_key: 'Ya existe un usuario registrado con ese correo o número de teléfono.',
+        estudiante_ci_key: 'El documento de identidad ya está registrado para otro estudiante.',
+        estudiante_email_key: 'El correo electrónico ya está registrado para otro estudiante.',
+        unique_email: 'El correo electrónico ya está registrado para otro estudiante.'
+      }
+      return res.status(400).json({
+        error: 'registro_duplicado',
+        message: mensajesDuplicado[error.constraint] || 'El registro ya existe.'
+      })
+    }
     res.status(500).json({ message: 'Error interno del servidor' })
+  } finally {
+    client.release()
   }
 }
 
