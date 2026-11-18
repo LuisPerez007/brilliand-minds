@@ -1,14 +1,9 @@
 import {
-  CNav,
-  CNavItem,
-  CNavLink,
   CBadge,
   CButton,
   CButtonGroup,
-  CCol,
   CFormInput,
   CFormSelect,
-  CRow,
   CModal,
   CModalBody,
   CModalFooter,
@@ -37,9 +32,8 @@ const CursoTable = ({
   accionEnProceso,
   cargarCursos,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({})
+  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
   const normalizarTexto = (texto) =>
     String(texto || '')
       .normalize('NFD')
@@ -48,7 +42,6 @@ const CursoTable = ({
   const profesoresDisponibles = [
     ...new Set(cursos.map((curso) => curso.profesor_nombre || 'Sin asignar')),
   ]
-  const estadosCurso = [...new Set(cursos.map((curso) => curso.estado || 'Sin estado'))]
   const obtenerDuracionTexto = (curso) => {
     const unidad =
       curso.duracion && typeof curso.duracion === 'object' ? Object.keys(curso.duracion)[0] : null
@@ -71,11 +64,6 @@ const CursoTable = ({
     return `${anio}-${mes}-${dia}` === filtro
   }
   const cursosFiltrados = cursos.filter((curso) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(curso.nombre).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(curso.profesor_nombre).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(curso.cupo_total).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(curso.costo).includes(normalizarTexto(searchTerm))
     const coincideCurso = normalizarTexto(curso.nombre).includes(
       normalizarTexto(filtrosColumna.curso),
     )
@@ -98,7 +86,6 @@ const CursoTable = ({
       normalizarTexto(curso.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
 
     return (
-      coincideBusquedaGlobal &&
       coincideCurso &&
       coincideProfesor &&
       coincideDescripcion &&
@@ -110,11 +97,7 @@ const CursoTable = ({
       coincideEstado
     )
   })
-
-  const [pestañaActiva, setPestañaActiva] = useState('Activos')
-  const cursosVisibles = cursosFiltrados.filter((curso) =>
-    pestañaActiva === 'Activos' ? curso.estado === 'Activo' : curso.estado === 'Inactivo',
-  )
+  const cursosVisibles = cursosFiltrados
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -147,7 +130,10 @@ const CursoTable = ({
               <option value="">
                 {columna === 'profesor' ? 'Todos los profesores' : 'Todos los estados'}
               </option>
-              {(columna === 'profesor' ? profesoresDisponibles : estadosCurso).map((opcion) => (
+              {(columna === 'profesor'
+                ? profesoresDisponibles
+                : ['Activo', 'Inactivo']
+              ).map((opcion) => (
                 <option key={opcion} value={opcion}>
                   {String(opcion).charAt(0).toLocaleUpperCase() + String(opcion).slice(1)}
                 </option>
@@ -174,37 +160,6 @@ const CursoTable = ({
       title="Cursos registrados"
       description={`${cursos.length} curso${cursos.length === 1 ? '' : 's'} en el sistema`}
     >
-      <CRow className="mb-3 curso-table__search-row">
-        <CCol md={5} lg={4} className="ms-auto curso-table__search-col">
-          <CFormInput
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Buscar curso..."
-            aria-label="Buscar curso por nombre"
-            className="curso-search__input"
-          />
-        </CCol>
-        <CCol xs="auto" className="d-flex justify-content-end">
-          <CNav variant="tabs" className="curso-table__nav-tabs">
-            <CNavItem>
-              <CNavLink
-                active={pestañaActiva === 'Activos'}
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setPestañaActiva(pestañaActiva === 'Activos' ? 'Inactivos' : 'Activos')
-                }
-                className={
-                  pestañaActiva === 'Activos'
-                    ? 'curso-table__view-tab curso-table__view-tab--active'
-                    : 'curso-table__view-tab curso-table__view-tab--inactive'
-                }
-              >
-                {pestañaActiva === 'Activos' ? '🔴 Dados de Baja' : '🟢 Activos'}
-              </CNavLink>
-            </CNavItem>
-          </CNav>
-        </CCol>
-      </CRow>
       {cursos.length === 0 ? (
         <div className="bm-table-empty">
           <strong>No hay cursos registrados</strong>
