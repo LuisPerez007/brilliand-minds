@@ -1,13 +1,8 @@
 import {
-  CNav,
-  CNavItem,
-  CNavLink,
   CButton,
   CButtonGroup,
-  CCol,
   CFormInput,
   CFormSelect,
-  CRow,
   CModal,
   CModalBody,
   CModalFooter,
@@ -28,6 +23,7 @@ import { EmptyState, LoadingState, SectionCard, StatusBadge } from '../../../com
 
 const PadreTutorTable = ({
   padresTutores,
+  onRegistrarPadreTutor,
   seleccionarPadreTutor,
   eliminarPadreTutor,
   padreTutorParaEliminar,
@@ -36,9 +32,8 @@ const PadreTutorTable = ({
   accionEnProceso,
   cargando,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({})
+  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
   const obtenerNombreCompleto = (padreTutor) =>
     [
       padreTutor.nombre,
@@ -56,11 +51,6 @@ const PadreTutorTable = ({
     ...new Set(padresTutores.map((padreTutor) => padreTutor.estado || 'Sin estado')),
   ]
   const padresTutoresFiltrados = padresTutores.filter((padreTutor) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(obtenerNombreCompleto(padreTutor)).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(padreTutor.ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(padreTutor.telefono).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(padreTutor.direccion).includes(normalizarTexto(searchTerm))
     const coincideId = String(padreTutor.id_tutor ?? '').includes(filtrosColumna.id || '')
     const coincideNombre = normalizarTexto(obtenerNombreCompleto(padreTutor)).includes(
       normalizarTexto(filtrosColumna.nombre),
@@ -77,7 +67,6 @@ const PadreTutorTable = ({
       normalizarTexto(padreTutor.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
 
     return (
-      coincideBusquedaGlobal &&
       coincideId &&
       coincideNombre &&
       coincideCi &&
@@ -86,10 +75,7 @@ const PadreTutorTable = ({
       coincideEstado
     )
   })
-  const [pestañaActiva, setPestañaActiva] = useState('Activos')
-  const padresTutoresVisibles = padresTutoresFiltrados.filter((padreTutor) =>
-    pestañaActiva === 'Activos' ? padreTutor.estado === 'Activo' : padreTutor.estado === 'Inactivo',
-  )
+  const padresTutoresVisibles = padresTutoresFiltrados
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -143,40 +129,23 @@ const PadreTutorTable = ({
 
   return (
     <SectionCard
-      title="Padres y tutores registrados"
-      description={`${padresTutores.length} padre${padresTutores.length === 1 ? '' : 's'} o tutor${padresTutores.length === 1 ? '' : 'es'} en el sistema`}
+      actions={
+        <div className="tutor-table__section-header">
+          <h2 className="bm-section-card-title tutor-table__section-title">
+            Familiares registrados
+          </h2>
+          <div className="tutor-table__section-summary">
+            <p className="bm-section-card-description mb-0">
+              {padresTutores.length} padre{padresTutores.length === 1 ? '' : 's'} o tutor
+              {padresTutores.length === 1 ? '' : 'es'} en el sistema
+            </p>
+            <CButton color="primary" onClick={onRegistrarPadreTutor} className="tutor-page__cta">
+              Registrar Padre o Tutor
+            </CButton>
+          </div>
+        </div>
+      }
     >
-      <CRow className="mb-3 tutor-table__search-row">
-        <CCol md={5} lg={4} className="ms-auto tutor-table__search-col">
-          <CFormInput
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Buscar padre..."
-            aria-label="Buscar padre o tutor por nombre"
-            className="tutor-search__input"
-          />
-        </CCol>
-        <CCol xs="auto" className="d-flex justify-content-end">
-          <CNav variant="tabs" className="tutor-table__nav-tabs">
-            <CNavItem>
-              <CNavLink
-                active={pestañaActiva === 'Activos'}
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setPestañaActiva(pestañaActiva === 'Activos' ? 'Inactivos' : 'Activos')
-                }
-                className={
-                  pestañaActiva === 'Activos'
-                    ? 'tutor-table__view-tab tutor-table__view-tab--active'
-                    : 'tutor-table__view-tab tutor-table__view-tab--inactive'
-                }
-              >
-                {pestañaActiva === 'Activos' ? '🔴 Dados de Baja' : '🟢 Activos'}
-              </CNavLink>
-            </CNavItem>
-          </CNav>
-        </CCol>
-      </CRow>
       {cargando ? (
         <LoadingState label="Cargando padres y tutores..." />
       ) : padresTutores.length === 0 ? (
@@ -244,7 +213,7 @@ const PadreTutorTable = ({
                           onClick={() => eliminarPadreTutor(padreTutor.id_tutor)}
                           className="tutor-table__action"
                         >
-                          {pestañaActiva === 'Activos' ? 'Eliminar' : 'Habilitar'}
+                          {padreTutor.estado === 'Activo' ? 'Eliminar' : 'Habilitar'}
                         </CButton>
                       </CButtonGroup>
                     </CTableDataCell>

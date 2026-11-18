@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CButton, CModal, CModalBody, CModalFooter, CModalHeader, CModalTitle } from '@coreui/react'
-import { FeedbackAlert, PageHeader } from '../../components'
+import { FeedbackAlert } from '../../components'
 import PadreTutorFormulario from './components/PadreTutorFormulario'
 import PadreTutorTable from './components/PadreTutorTable'
 import { usePadreTutor } from './hooks/usePadreTutor'
@@ -55,22 +55,12 @@ const PadreTutor = () => {
 
   return (
     <div className="tutor-page__container">
-      <PageHeader
-        eyebrow="Gestión académica"
-        title="Padres y Tutores"
-        description="Administra los padres y tutores registrados en el sistema."
-        actions={
-          <CButton color="primary" onClick={abrirRegistro} className="tutor-page__cta">
-            Registrar Padre o Tutor
-          </CButton>
-        }
-      />
-
       <FeedbackAlert feedback={feedback} onClose={limpiarFeedback} />
 
       <PadreTutorTable
         padresTutores={padresTutores}
         cargando={cargando}
+        onRegistrarPadreTutor={abrirRegistro}
         seleccionarPadreTutor={seleccionarPadreTutorDesdeTabla}
         eliminarPadreTutor={eliminarPadreTutor}
         padreTutorParaEliminar={padreTutorParaEliminar}
