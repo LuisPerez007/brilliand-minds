@@ -58,9 +58,7 @@ const Cursos = () => {
   return (
     <div className="cursos-page__container">
       <PageHeader
-        eyebrow="Gestión académica"
-        title="Cursos"
-        description="Organiza la oferta académica, sus profesores y cupos disponibles."
+        title="Cursos registrados"
         actions={
           <CButton
             color="primary"

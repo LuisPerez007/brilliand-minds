@@ -130,14 +130,13 @@ const CursoTable = ({
               <option value="">
                 {columna === 'profesor' ? 'Todos los profesores' : 'Todos los estados'}
               </option>
-              {(columna === 'profesor'
-                ? profesoresDisponibles
-                : ['Activo', 'Inactivo']
-              ).map((opcion) => (
-                <option key={opcion} value={opcion}>
-                  {String(opcion).charAt(0).toLocaleUpperCase() + String(opcion).slice(1)}
-                </option>
-              ))}
+              {(columna === 'profesor' ? profesoresDisponibles : ['Activo', 'Inactivo']).map(
+                (opcion) => (
+                  <option key={opcion} value={opcion}>
+                    {String(opcion).charAt(0).toLocaleUpperCase() + String(opcion).slice(1)}
+                  </option>
+                ),
+              )}
             </CFormSelect>
           ) : (
             <CFormInput
@@ -157,7 +156,6 @@ const CursoTable = ({
 
   return (
     <SectionCard
-      title="Cursos registrados"
       description={`${cursos.length} curso${cursos.length === 1 ? '' : 's'} en el sistema`}
     >
       {cursos.length === 0 ? (
