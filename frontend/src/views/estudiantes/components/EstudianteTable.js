@@ -509,6 +509,30 @@ const EstudianteTable = ({
     }
   }
 
+  const DIAS_PARA_INSCRIBIRSE = 10
+
+  const parsearFecha = (valor) => {
+    if (!valor) return null
+    const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
+    return new Date(anio, mes - 1, dia)
+  }
+
+  const cursoPermiteInscripcion = (curso) => {
+    const hoy = new Date()
+    hoy.setHours(0, 0, 0, 0)
+
+    const inicio = parsearFecha(curso.fecha_creacion)
+    const fin = parsearFecha(curso.fecha_fin)
+
+    if (fin && hoy > fin) return false
+
+    if (!inicio || hoy < inicio) return true
+
+    const limite = new Date(inicio)
+    limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
+    return hoy <= limite
+  }
+
   return (
     <>
       <SectionCard
@@ -728,7 +752,7 @@ const EstudianteTable = ({
             aria-describedby="estudiante-cursos-ayuda"
           >
             {console.log('Cursos disponibles:', cursos)}
-            {cursos.map((curs) => (
+            {cursos.filter(cursoPermiteInscripcion).map((curs) => (
               <option key={curs.id_curso} value={curs.id_curso}>
                 {curs.nombre}
               </option>
