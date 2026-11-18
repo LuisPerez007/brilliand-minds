@@ -109,43 +109,27 @@ const TablePreinscripcionACursosEstudiantes = ({
                     <p className="preinscripcion-cursos__description">{curso.descripcion}</p>
 
                     <div className="preinscripcion-cursos__meta">
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <div
-                          className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item"
-                          style={{ flex: 1, minWidth: 0 }}
-                        >
-                          <CIcon icon={cilClock} className="me-2" />
-                          <span>{mostrarDuracion(curso.duracion)}</span>
-                        </div>
-                        <div
-                          className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item"
-                          style={{ flex: 1, minWidth: 0 }}
-                        >
-                          <CIcon icon={cilMoney} className="me-2" />
-                          <span>Bs. {curso.costo}</span>
-                        </div>
+                      <div className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item">
+                        <CIcon icon={cilClock} className="me-2" />
+                        <span>{mostrarDuracion(curso.duracion)}</span>
+                        <CIcon icon={cilMoney} className="me-2" />
+                        <span>Bs. {curso.costo}</span>
                       </div>
-
                       <div className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item">
                         <CIcon icon={cilPeople} className="me-2" />
                         <span>{curso.cupo_total} cupos disponibles</span>
                       </div>
-
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <div
-                          className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item"
-                          style={{ flex: 1, minWidth: 0 }}
-                        >
-                          <CIcon icon={cilCalendar} className="me-2" />
-                          <span>Inicio: {formatearFecha(curso.fecha_creacion)}</span>
-                        </div>
-                        <div
-                          className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item"
-                          style={{ flex: 1, minWidth: 0 }}
-                        >
-                          <CIcon icon={cilCalendar} className="me-2" />
-                          <span>Fin: {formatearFecha(curso.fecha_fin)}</span>
-                        </div>
+                      <div className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item">
+                        <CIcon icon={cilMoney} className="me-2" />
+                        <span>Bs. {curso.costo}</span>
+                      </div>
+                      <div className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item">
+                        <CIcon icon={cilCalendar} className="me-2" />
+                        <span>Inicio: {formatearFecha(curso.fecha_creacion)}</span>
+                      </div>
+                      <div className="preinscripcion-cursos__cell preinscripcion-cursos__meta-item">
+                        <CIcon icon={cilCalendar} className="me-2" />
+                        <span>Fin: {formatearFecha(curso.fecha_fin)}</span>
                       </div>
                     </div>
 
