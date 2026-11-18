@@ -98,11 +98,13 @@ const CursosDisponibles = ({ cursos, loading, error }) => {
                       ? `${valor} ${unidades[unidad] || unidad}`
                       : 'Duración por confirmar'}
                   </CBadge>
+                  <CBadge color="success">Bs. {curso.costo ?? 'Por confirmar'}</CBadge>
+                  <CBadge color="info">Bs. {curso.fecha_creacion ?? 'Por confirmar'}</CBadge>
+                  <CBadge color="secondary">Bs. {curso.fecha_fin ?? 'Por confirmar'}</CBadge>
                   <CBadge color="secondary">
                     <CIcon icon={cilPeople} className="me-1" />
                     {curso.cupo_total ?? '---'} cupos
                   </CBadge>
-                  <CBadge color="success">Bs. {curso.costo ?? 'Por confirmar'}</CBadge>
                 </div>
                 <CButton color="primary" className="mt-auto" onClick={() => navigate('/register')}>
                   Preinscribirse
