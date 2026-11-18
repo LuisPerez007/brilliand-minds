@@ -100,6 +100,12 @@ const TablePreinscripcionACursosEstudiantes = ({
                       src={curso.imagen || respaldoCursos}
                       alt={`Curso de ${curso.materia}`}
                       className="preinscripcion-cursos__image"
+                      style={{
+                        width: '100%',
+                        height: '200px',
+                        objectFit: 'cover',
+                        borderRadius: '12px',
+                      }}
                     />
 
                     <div className="preinscripcion-cursos__card-header">
