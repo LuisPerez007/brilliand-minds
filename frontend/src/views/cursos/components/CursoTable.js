@@ -184,26 +184,6 @@ const CursoTable = ({
             className="curso-search__input"
           />
         </CCol>
-        <CCol xs="auto" className="d-flex justify-content-end">
-          <CNav variant="tabs" className="curso-table__nav-tabs">
-            <CNavItem>
-              <CNavLink
-                active={pestañaActiva === 'Activos'}
-                style={{ cursor: 'pointer' }}
-                onClick={() =>
-                  setPestañaActiva(pestañaActiva === 'Activos' ? 'Inactivos' : 'Activos')
-                }
-                className={
-                  pestañaActiva === 'Activos'
-                    ? 'curso-table__view-tab curso-table__view-tab--active'
-                    : 'curso-table__view-tab curso-table__view-tab--inactive'
-                }
-              >
-                {pestañaActiva === 'Activos' ? '🔴 Dados de Baja' : '🟢 Activos'}
-              </CNavLink>
-            </CNavItem>
-          </CNav>
-        </CCol>
       </CRow>
       {cursos.length === 0 ? (
         <div className="bm-table-empty">
