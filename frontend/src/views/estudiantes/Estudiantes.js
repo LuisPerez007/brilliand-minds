@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   CAlert,
-  CBadge,
   CButton,
   CFormInput,
   CFormLabel,
@@ -18,7 +17,6 @@ import PadreTutorFormulario from '../padreTutor/components/PadreTutorFormulario'
 import { usePadreTutor } from '../padreTutor/hooks/usePadreTutor'
 import PreinscripcionTable from '../preinscripciones/components/PreinscripcionTable'
 import { usePreinscripciones } from '../preinscripciones/hooks/usePreinscripciones'
-import { PageHeader } from '../../components'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
 
 const Estudiantes = () => {
@@ -199,46 +197,6 @@ const Estudiantes = () => {
 
   return (
     <div className="estudiantes-page__container">
-      <PageHeader
-        eyebrow={mostrarPreinscripciones ? 'Admisiones' : 'Gestión académica'}
-        title={mostrarPreinscripciones ? 'Preinscripciones' : 'Estudiantes'}
-        description={
-          mostrarPreinscripciones
-            ? 'Revisa y gestiona las solicitudes de nuevos estudiantes.'
-            : 'Administra los estudiantes registrados y sus inscripciones.'
-        }
-        actions={
-          mostrarPreinscripciones ? (
-            <CButton
-              color="secondary"
-              className="estudiante-toolbar__button estudiante-toolbar__button--secondary"
-              onClick={() => setMostrarPreinscripciones(false)}
-            >
-              ← Volver a Lista de Estudiantes
-            </CButton>
-          ) : (
-            <div className="estudiante-toolbar__actions d-flex gap-2">
-              <CButton
-                color="primary"
-                className="estudiante-toolbar__button estudiante-toolbar__button--primary"
-                onClick={() => setModalRegistroVisible(true)}
-              >
-                Registrar Estudiante
-              </CButton>
-              <CButton
-                color="secondary"
-                className="estudiante-toolbar__button estudiante-toolbar__button--secondary"
-                onClick={() => setMostrarPreinscripciones(true)}
-              >
-                Ver Preinscripciones
-                <CBadge color="danger" shape="rounded-pill" className="ms-2">
-                  {preinscripciones.length}
-                </CBadge>
-              </CButton>
-            </div>
-          )
-        }
-      />
       {(feedback || feedback1) && !modalRegistroVisible && (
         <div ref={feedbackRef}>
           <CAlert
@@ -264,6 +222,7 @@ const Estudiantes = () => {
           )}
           <PreinscripcionTable
             preinscripciones={preinscripciones}
+            onVolver={() => setMostrarPreinscripciones(false)}
             rechazarSolicitud={rechazarSolicitud}
             aceptarSolicitud={abrirAprobacion}
             solicitudEnProceso={solicitudEnProceso}
@@ -274,6 +233,9 @@ const Estudiantes = () => {
         <EstudianteTable
           cargando={cargando}
           crearInscripcion={crearInscripcion}
+          cantidadPreinscripciones={preinscripciones.length}
+          onRegistrarEstudiante={() => setModalRegistroVisible(true)}
+          onVerPreinscripciones={() => setMostrarPreinscripciones(true)}
           cursos={cursos}
           handleCursos={handleCursos}
           cursosSeleccionados={cursosSeleccionados}

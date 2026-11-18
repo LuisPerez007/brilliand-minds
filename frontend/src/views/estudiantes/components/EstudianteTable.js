@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  CNav,
-  CNavItem,
-  CNavLink,
   CAlert,
+  CBadge,
   CButton,
   CButtonGroup,
-  CCol,
-  CFormInput,
   CFormLabel,
   CFormSelect,
   CModal,
@@ -16,7 +12,6 @@ import {
   CModalHeader,
   CModalTitle,
   CSpinner,
-  CRow,
   CTable,
   CTableBody,
   CTableDataCell,
@@ -38,6 +33,9 @@ const EstudianteTable = ({
   cargando,
   estudiantes,
   cargarEstudiantes,
+  cantidadPreinscripciones,
+  onRegistrarEstudiante,
+  onVerPreinscripciones,
   seleccionarEstudiante,
   eliminarEstudiante,
   estudianteParaEliminar,
@@ -56,8 +54,6 @@ const EstudianteTable = ({
   seleccionados,
   ejecutarHabilitarUsuario,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [pestañaActiva, setPestañaActiva] = useState('Activos')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
   const [filtrosColumna, setFiltrosColumna] = useState({
     estudiante: '',
@@ -160,15 +156,6 @@ const EstudianteTable = ({
   }
 
   const estudiantesFiltrados = estudiantes.filter((estudiante) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(obtenerNombreCompleto(estudiante)).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(estudiante.ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(estudiante.telefono).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(estudiante.colegio).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(estudiante.email).includes(normalizarTexto(searchTerm))
-
-    if (!coincideBusquedaGlobal) return false
-
     const cumpleEstudiante = coincideTexto(
       obtenerNombreCompleto(estudiante),
       filtrosColumna.estudiante,
@@ -191,9 +178,7 @@ const EstudianteTable = ({
       cumpleEstado
     )
   })
-  const estudiantesVisibles = estudiantesFiltrados.filter((estudiante) =>
-    pestañaActiva === 'Activos' ? estudiante.estado === 'Activo' : estudiante.estado !== 'Activo',
-  )
+  const estudiantesVisibles = estudiantesFiltrados
   const [deudaEncontrada, setDeudaEncontrada] = useState(null)
   const [deudasPendientesEstudiante, setDeudasPendientesEstudiante] = useState([])
   const [cobrandoDeuda, setCobrandoDeuda] = useState(false)
@@ -527,45 +512,41 @@ const EstudianteTable = ({
   return (
     <>
       <SectionCard
-        title="Estudiantes registrados"
-        description={
-          cargando
-            ? 'Consultando lista de estudiantes...'
-            : `${estudiantes.length} estudiante${estudiantes.length === 1 ? '' : 's'} en el sistema`
+        actions={
+          <div className="estudiante-table__section-header">
+            <h2 className="bm-section-card-title estudiante-table__section-title">
+              Estudiantes registrados
+            </h2>
+            <div className="estudiante-table__section-summary">
+              <p className="bm-section-card-description mb-0">
+                {cargando
+                  ? 'Consultando lista de estudiantes...'
+                  : `${estudiantes.length} estudiante${estudiantes.length === 1 ? '' : 's'} en el sistema`}
+              </p>
+              <div className="estudiante-toolbar__actions">
+                <CButton
+                  color="primary"
+                  className="estudiante-toolbar__button estudiante-toolbar__button--primary"
+                  onClick={onRegistrarEstudiante}
+                >
+                  Registrar Estudiante
+                </CButton>
+                <CButton
+                  color="secondary"
+                  className="estudiante-toolbar__button estudiante-toolbar__button--secondary"
+                  onClick={onVerPreinscripciones}
+                >
+                  Ver Preinscripciones
+                  <CBadge color="danger" shape="rounded-pill" className="ms-2">
+                    {cantidadPreinscripciones}
+                  </CBadge>
+                </CButton>
+              </div>
+            </div>
+          </div>
         }
         className="estudiante-table__card text-body"
       >
-        <CRow className="mb-3 estudiante-search__row">
-          <CCol md={5} lg={4} className="ms-auto estudiante-search__col">
-            <CFormInput
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Buscar estudiante..."
-              aria-label="Buscar estudiante por nombre"
-              className="estudiante-form__input estudiante-search__input"
-            />
-          </CCol>
-          <CCol xs="auto" className="d-flex justify-content-end">
-            <CNav variant="tabs" className="estudiante-table__nav-tabs">
-              <CNavItem>
-                <CNavLink
-                  active={pestañaActiva === 'Activos'}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() =>
-                    setPestañaActiva(pestañaActiva === 'Activos' ? 'Inactivos' : 'Activos')
-                  }
-                  className={
-                    pestañaActiva === 'Activos'
-                      ? 'estudiante-table__view-tab estudiante-table__view-tab--active'
-                      : 'estudiante-table__view-tab estudiante-table__view-tab--inactive'
-                  }
-                >
-                  {pestañaActiva === 'Activos' ? '🔴 Dados de Baja' : '🟢 Activos'}
-                </CNavLink>
-              </CNavItem>
-            </CNav>
-          </CCol>
-        </CRow>
         {cargando ? (
           <LoadingState label="Cargando estudiantes..." />
         ) : estudiantes.length === 0 ? (
@@ -631,7 +612,7 @@ const EstudianteTable = ({
                       </CTableDataCell>
                       <CTableDataCell className="text-end table-estudiante__cell">
                         <CButtonGroup size="sm">
-                          {pestañaActiva === 'Inactivos' ? (
+                          {est.estado !== 'Activo' ? (
                             <CButton
                               color="info"
                               variant="outline"
@@ -658,7 +639,7 @@ const EstudianteTable = ({
                           >
                             Editar
                           </CButton>
-                          {pestañaActiva === 'Inactivos' ? (
+                          {est.estado !== 'Activo' ? (
                             <CButton
                               color="danger"
                               variant="outline"

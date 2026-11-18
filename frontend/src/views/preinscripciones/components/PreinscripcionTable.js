@@ -5,10 +5,8 @@ import '../../../scss/formaStyles/buttonStyle.scss'
 import {
   CButton,
   CButtonGroup,
-  CCol,
   CFormInput,
   CFormSelect,
-  CRow,
   CSpinner,
   CTable,
   CTableBody,
@@ -26,10 +24,10 @@ const PreinscripcionTable = ({
   preinscripciones,
   rechazarSolicitud,
   aceptarSolicitud,
+  onVolver,
   solicitudEnProceso,
   cargando,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
   const [filtrosColumna, setFiltrosColumna] = useState({})
   const normalizarTexto = (texto) =>
@@ -48,13 +46,6 @@ const PreinscripcionTable = ({
     ...new Set(preinscripciones.map((preIns) => preIns.estado || 'pendiente')),
   ]
   const preinscripcionesFiltradas = preinscripciones.filter((preIns) => {
-    const coincideBusquedaGlobal =
-      normalizarTexto(preIns.nombre).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(preIns.ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(preIns.colegio).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(preIns.direccion).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(preIns.telefono).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(preIns.email).includes(normalizarTexto(searchTerm))
     const coincideEstado =
       !filtrosColumna.estado ||
       normalizarTexto(preIns.estado || 'pendiente') === normalizarTexto(filtrosColumna.estado)
@@ -86,7 +77,6 @@ const PreinscripcionTable = ({
     )
 
     return (
-      coincideBusquedaGlobal &&
       coincideEstado &&
       coincideFechaSolicitud &&
       coincideSolicitante &&
@@ -150,21 +140,29 @@ const PreinscripcionTable = ({
 
   return (
     <SectionCard
-      title="Solicitudes recibidas"
-      description={`${preinscripciones.length} solicitud${preinscripciones.length === 1 ? '' : 'es'} registrada${preinscripciones.length === 1 ? '' : 's'}`}
+      actions={
+        <div className="preinscripcion-table__section-header">
+          <h2 className="bm-section-card-title preinscripcion-table__section-title">
+            Solicitudes recibidas
+          </h2>
+          <div className="preinscripcion-table__section-summary">
+            <p className="bm-section-card-description mb-0">
+              {preinscripciones.length} solicitud
+              {preinscripciones.length === 1 ? '' : 'es'} registrada
+              {preinscripciones.length === 1 ? '' : 's'}
+            </p>
+            <CButton
+              color="secondary"
+              className="estudiante-toolbar__button estudiante-toolbar__button--secondary"
+              onClick={onVolver}
+            >
+              ← Volver a Lista de Estudiantes
+            </CButton>
+          </div>
+        </div>
+      }
       className="preinscripcion-table__card text-body"
     >
-      <CRow className="mb-3 preinscripcion-search__row">
-        <CCol md={5} lg={4} className="ms-auto preinscripcion-search__col">
-          <CFormInput
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Buscar solicitante..."
-            aria-label="Buscar solicitante por nombre"
-            className="preinscripcion-form__input preinscripcion-search__input"
-          />
-        </CCol>
-      </CRow>
       {cargando ? (
         <LoadingState label="Cargando preinscripciones..." />
       ) : preinscripciones.length === 0 ? (

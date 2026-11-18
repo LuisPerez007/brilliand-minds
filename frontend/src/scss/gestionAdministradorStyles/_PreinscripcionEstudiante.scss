@@ -9,17 +9,19 @@
   box-shadow: var(--shadow-sm) !important;
 }
 
-.preinscripcion-search__row {
-  margin-bottom: 1rem !important;
+.preinscripcion-table__section-title {
+  margin-bottom: 0.75rem;
+  text-align: center;
 }
 
-.preinscripcion-search__col {
+.preinscripcion-table__section-summary {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.preinscripcion-form__input,
-.preinscripcion-search__input {
+.preinscripcion-form__input {
   min-height: 2.9rem;
   border-radius: var(--radius-md) !important;
   border: 1px solid rgba(147, 197, 253, 0.45) !important;
@@ -28,8 +30,7 @@
   box-shadow: none !important;
 }
 
-.preinscripcion-form__input:focus,
-.preinscripcion-search__input:focus {
+.preinscripcion-form__input:focus {
   border-color: var(--brand-primary) !important;
   box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15) !important;
 }
@@ -244,16 +245,13 @@ html[data-coreui-theme='dark'] .preinscripcion-modal__dialog .modal-content {
 }
 
 html[data-coreui-theme='dark'] .preinscripcion-form__input,
-html[data-coreui-theme='dark'] .preinscripcion-search__input,
-html[data-coreui-theme='dark'] .preinscripcion-form__input:focus,
-html[data-coreui-theme='dark'] .preinscripcion-search__input:focus {
+html[data-coreui-theme='dark'] .preinscripcion-form__input:focus {
   background: #14151f !important;
   color: rgba(255, 255, 255, 0.9) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-html[data-coreui-theme='dark'] .preinscripcion-form__input:focus,
-html[data-coreui-theme='dark'] .preinscripcion-search__input:focus {
+html[data-coreui-theme='dark'] .preinscripcion-form__input:focus {
   border-color: var(--brand-primary) !important;
   box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.2) !important;
 }
@@ -345,12 +343,12 @@ html[data-coreui-theme='dark'] .preinscripcion-form__selection {
     flex-direction: column;
   }
 
-  .preinscripcion-search__col {
-    justify-content: stretch;
+  .preinscripcion-table__section-summary {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .preinscripcion-form__input,
-  .preinscripcion-search__input,
   .preinscripcion-form__button {
     width: 100%;
   }
