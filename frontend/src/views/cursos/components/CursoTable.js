@@ -158,11 +158,12 @@ const CursoTable = ({
   return (
     <SectionCard>
       <div className="mb-4">
-        <h2 className="bm-section-card-title mb-3 text-center">Cursos registrados</h2>
-        <div className="d-flex flex-wrap align-items-center justify-content-center gap-3">
+        <h2 className="bm-section-card-title mb-3 text-center">Cursos Registrados</h2>
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
           <p className="bm-section-card-description mb-0">
             {cursos.length} curso{cursos.length === 1 ? '' : 's'} en el sistema
           </p>
+
           <CButton color="primary" onClick={onRegistrarCurso} className="cursos-page__cta">
             Registrar Curso
           </CButton>
