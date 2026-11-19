@@ -91,8 +91,29 @@ const TablaCursos = ({ inscripcionesPorCurso, eliminarInscripcionId }) => {
   return (
     <div className="inscripcion-reporte__wrapper">
       <SectionCard
-        title={`Curso: ${inscripciones?.[0]?.curso || mensaje || 'Sin datos'}`}
-        description={`Profesor: ${inscripciones?.[0]?.profesor || 'Sin asignar'} | Teléfono: ${inscripciones?.[0]?.telefono_profesor || 'Sin datos'} | Total de estudiantes: ${inscripcionesPorCurso?.total_estudiantes ?? 0}`}
+        title={
+          <span className="d-block text-center fw-bold" style={{ fontSize: '1.5rem' }}>
+            Curso: {inscripciones?.[0]?.curso || mensaje || 'Sin datos'}
+          </span>
+        }
+        description={
+          <span
+            className="d-flex flex-wrap justify-content-center align-items-center gap-2 gap-md-3 text-center"
+            style={{ fontSize: '0.9rem' }}
+          >
+            <span>
+              <strong>Profesor:</strong> {inscripciones?.[0]?.profesor || 'Sin asignar'}
+            </span>
+            <span className="text-body-secondary">|</span>
+            <span>
+              <strong>Teléfono:</strong> {inscripciones?.[0]?.telefono_profesor || 'Sin datos'}
+            </span>
+            <span className="text-body-secondary">|</span>
+            <span>
+              <strong>Total de estudiantes:</strong> {inscripcionesPorCurso?.total_estudiantes ?? 0}
+            </span>
+          </span>
+        }
         className="inscripcion-table__card text-body"
       >
         {!tieneDatosOriginales ? (

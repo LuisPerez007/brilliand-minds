@@ -182,7 +182,7 @@ const Inscripciones = () => {
       {vista === 'profesores' && (
         <div className="inscripcion-filter__panel">
           <label className="inscripcion-filter__label" htmlFor="inscripcion-profesor-select">
-            Seleccionar profesor
+            Buscar profesor
           </label>
           <select
             id="inscripcion-profesor-select"
