@@ -181,14 +181,6 @@ const TablaProfesores = ({
           />
         ) : (
           <>
-            <div className="inscripcion-course-list__chips">
-              <span>Cursos asignados: </span>
-              {cursosUnicos.map((curso, index) => (
-                <span className="inscripcion-course-list__chip" key={`${curso}-${index}`}>
-                  {curso}{' '}
-                </span>
-              ))}
-            </div>
             <div className="table-responsive inscripcion-table__wrapper">
               <CTable align="middle" hover className="table-inscripcion__table">
                 <CTableHead>

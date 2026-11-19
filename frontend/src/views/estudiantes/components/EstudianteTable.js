@@ -12,6 +12,8 @@ import {
   CModalHeader,
   CModalTitle,
   CSpinner,
+  CPagination,
+  CPaginationItem,
   CTable,
   CTableBody,
   CTableDataCell,
@@ -64,6 +66,8 @@ const EstudianteTable = ({
     registro: '',
     estado: 'Activo',
   })
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
   const normalizarTexto = (texto) =>
     String(texto || '')
       .normalize('NFD')
@@ -179,6 +183,29 @@ const EstudianteTable = ({
     )
   })
   const estudiantesVisibles = estudiantesFiltrados
+  const totalFiltrado = estudiantesVisibles.length
+  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
+  const indiceInicial = (paginaActual - 1) * registrosPorPagina
+  const estudiantesPagina = estudiantesVisibles.slice(
+    indiceInicial,
+    indiceInicial + registrosPorPagina,
+  )
+  const paginaInicial = Math.max(1, paginaActual - 2)
+  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
+  const paginasVisibles = Array.from(
+    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
+    (_, index) => paginaInicial + index,
+  )
+
+  useEffect(() => {
+    setPaginaActual(1)
+  }, [filtrosColumna])
+
+  useEffect(() => {
+    const ultimaPagina = Math.max(1, totalPaginas)
+    setPaginaActual((pagina) => (pagina > ultimaPagina ? ultimaPagina : pagina))
+  }, [totalPaginas])
+
   const [deudaEncontrada, setDeudaEncontrada] = useState(null)
   const [deudasPendientesEstudiante, setDeudasPendientesEstudiante] = useState([])
   const [cobrandoDeuda, setCobrandoDeuda] = useState(false)
@@ -606,10 +633,10 @@ const EstudianteTable = ({
                     </CTableDataCell>
                   </CTableRow>
                 ) : (
-                  estudiantesVisibles.map((est, index) => (
+                  estudiantesPagina.map((est, index) => (
                     <CTableRow key={est.id_estudiante} className="table-estudiante__row">
                       <CTableDataCell className="text-body-secondary table-estudiante__cell">
-                        #{index + 1}
+                        #{indiceInicial + index + 1}
                       </CTableDataCell>
                       <CTableDataCell className="table-estudiante__cell">
                         <strong>
@@ -692,6 +719,58 @@ const EstudianteTable = ({
                 )}
               </CTableBody>
             </CTable>
+            {totalFiltrado > 0 && (
+              <div className="d-flex flex-column align-items-center gap-2 mt-3">
+                <CPagination
+                  aria-label="Paginación de estudiantes"
+                  size="sm"
+                  className="mb-0 flex-wrap justify-content-center"
+                >
+                  <CPaginationItem
+                    disabled={paginaActual === 1}
+                    onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
+                  >
+                    Anterior
+                  </CPaginationItem>
+                  {paginasVisibles.map((pagina) => (
+                    <CPaginationItem
+                      key={pagina}
+                      active={pagina === paginaActual}
+                      onClick={() => setPaginaActual(pagina)}
+                    >
+                      {pagina}
+                    </CPaginationItem>
+                  ))}
+                  <CPaginationItem
+                    disabled={paginaActual === totalPaginas}
+                    onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
+                  >
+                    Siguiente
+                  </CPaginationItem>
+                </CPagination>
+                <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
+                  <span>
+                    Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
+                    {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
+                    estudiantes
+                  </span>
+                  <CFormSelect
+                    size="sm"
+                    className="w-auto text-body"
+                    aria-label="Registros por página"
+                    value={registrosPorPagina}
+                    onChange={(event) => {
+                      setRegistrosPorPagina(Number(event.target.value))
+                      setPaginaActual(1)
+                    }}
+                  >
+                    <option value={10}>10 por página</option>
+                    <option value={15}>15 por página</option>
+                    <option value={25}>25 por página</option>
+                  </CFormSelect>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </SectionCard>
