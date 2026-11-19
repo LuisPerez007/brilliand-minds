@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CButton,
+  CFormSelect,
+  CPagination,
+  CPaginationItem,
   CTable,
   CTableBody,
   CTableDataCell,
@@ -38,6 +41,8 @@ const TablaInscripciones = ({ inscripciones, eliminarInscripcionId }) => {
     duracion: '',
     costo: '',
   })
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
   const tieneDatosOriginales = filas.length > 0
 
   const renderFilterHeader = (campo, etiqueta, tipo = 'text') => {
@@ -129,6 +134,27 @@ const TablaInscripciones = ({ inscripciones, eliminarInscripcionId }) => {
       cumpleCosto
     )
   })
+  const totalFiltrado = filasFiltradas.length
+  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
+  const indiceInicial = (paginaActual - 1) * registrosPorPagina
+  const filasPagina = filasFiltradas.slice(indiceInicial, indiceInicial + registrosPorPagina)
+  const paginaInicial = Math.max(1, paginaActual - 2)
+  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
+  const paginasVisibles = Array.from(
+    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
+    (_, index) => paginaInicial + index,
+  )
+
+  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
+  if (filtrosPrevios !== filtrosColumna) {
+    setFiltrosPrevios(filtrosColumna)
+    setPaginaActual(1)
+  }
+
+  const ultimaPagina = Math.max(1, totalPaginas)
+  if (paginaActual > ultimaPagina) {
+    setPaginaActual(ultimaPagina)
+  }
 
   return (
     <div className="inscripcion-reporte__wrapper">
@@ -172,10 +198,10 @@ const TablaInscripciones = ({ inscripciones, eliminarInscripcionId }) => {
                     </CTableDataCell>
                   </CTableRow>
                 ) : (
-                  filasFiltradas.map((ins, index) => (
+                  filasPagina.map((ins, index) => (
                     <CTableRow key={ins.id_inscripcion} className="table-inscripcion__row">
                       <CTableDataCell className="no-print text-body-secondary table-inscripcion__cell">
-                        #{index + 1}
+                        #{indiceInicial + index + 1}
                       </CTableDataCell>
                       <CTableDataCell className="table-inscripcion__cell">
                         {new Date(ins.fecha_inscripcion).toLocaleDateString()}
@@ -211,6 +237,58 @@ const TablaInscripciones = ({ inscripciones, eliminarInscripcionId }) => {
                 )}
               </CTableBody>
             </CTable>
+            {totalFiltrado > 0 && (
+              <div className="d-flex flex-column align-items-center gap-2 mt-3">
+                <CPagination
+                  aria-label="Paginación de inscripciones"
+                  size="sm"
+                  className="mb-0 flex-wrap justify-content-center"
+                >
+                  <CPaginationItem
+                    disabled={paginaActual === 1}
+                    onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
+                  >
+                    Anterior
+                  </CPaginationItem>
+                  {paginasVisibles.map((pagina) => (
+                    <CPaginationItem
+                      key={pagina}
+                      active={pagina === paginaActual}
+                      onClick={() => setPaginaActual(pagina)}
+                    >
+                      {pagina}
+                    </CPaginationItem>
+                  ))}
+                  <CPaginationItem
+                    disabled={paginaActual === totalPaginas}
+                    onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
+                  >
+                    Siguiente
+                  </CPaginationItem>
+                </CPagination>
+                <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
+                  <span>
+                    Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
+                    {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
+                    estudiantes
+                  </span>
+                  <CFormSelect
+                    size="sm"
+                    className="w-auto text-body"
+                    aria-label="Registros por página"
+                    value={registrosPorPagina}
+                    onChange={(event) => {
+                      setRegistrosPorPagina(Number(event.target.value))
+                      setPaginaActual(1)
+                    }}
+                  >
+                    <option value={10}>10 por página</option>
+                    <option value={15}>15 por página</option>
+                    <option value={25}>25 por página</option>
+                  </CFormSelect>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </SectionCard>
