@@ -125,6 +125,30 @@ const Inscripciones = () => {
     }
   }
 
+  const DIAS_PARA_INSCRIBIRSE = 10
+
+  const parsearFecha = (valor) => {
+    if (!valor) return null
+    const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
+    return new Date(anio, mes - 1, dia)
+  }
+
+  const cursoPermiteInscripcion = (curso) => {
+    const hoy = new Date()
+    hoy.setHours(0, 0, 0, 0)
+
+    const inicio = parsearFecha(curso.fecha_creacion)
+    const fin = parsearFecha(curso.fecha_fin)
+
+    if (fin && hoy > fin) return false
+
+    if (!inicio || hoy < inicio) return true
+
+    const limite = new Date(inicio)
+    limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
+    return hoy <= limite
+  }
+
   return (
     <div className="inscripciones-page__container">
       <FeedbackAlert feedback={feedback} onClose={limpiarFeedback} />
@@ -207,7 +231,7 @@ const Inscripciones = () => {
       {vista === 'curso' && (
         <div className="inscripcion-filter__panel">
           <label className="inscripcion-filter__label" htmlFor="inscripcion-curso-select">
-            Seleccionar curso
+            Buscar curso
           </label>
           <select
             id="inscripcion-curso-select"
@@ -225,7 +249,7 @@ const Inscripciones = () => {
             <option value="">Seleccione un curso</option>
 
             {cursos
-              .filter((cur) => cur.estado === 'Activo')
+              .filter((cur) => cur.estado === 'Activo' && cursoPermiteInscripcion(cur))
               .map((cur) => (
                 <option key={cur.id_curso} value={cur.id_curso}>
                   {cur.nombre}
