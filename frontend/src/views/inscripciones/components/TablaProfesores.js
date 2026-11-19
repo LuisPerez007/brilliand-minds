@@ -38,6 +38,11 @@ const TablaProfesores = ({
     estudiante: '',
     telefono: '',
   })
+  const [cursosAbiertos, setCursosAbiertos] = useState({})
+
+  const alternarCurso = (idCurso) => {
+    setCursosAbiertos((prev) => ({ ...prev, [idCurso]: !prev[idCurso] }))
+  }
 
   const renderFilterHeader = (campo, etiqueta, tipo = 'text') => {
     const isOpen = filtroAbierto === campo
@@ -139,11 +144,34 @@ const TablaProfesores = ({
         </CModal>
       )}
 
-      <SectionCard
-        title={`Profesor: ${datos.length > 0 ? datos[0].profesor : inscripcionesPorProfesor?.message || 'Sin datos'}`}
-        description={`Teléfono: ${datos.length > 0 ? datos[0].telefono_profesor : 'Sin datos'} | Total de estudiantes: ${totalEstudiantes}`}
-        className="inscripcion-table__card text-body"
-      >
+      <SectionCard className="inscripcion-table__card text-body">
+        <div className="text-center mb-3" style={{ color: 'var(--cui-body-color)' }}>
+          <h2
+            className="mb-2 fw-bold"
+            style={{ color: 'var(--cui-body-color)', fontSize: '1.5rem' }}
+          >
+            Profesor:{' '}
+            {datos.length > 0
+              ? datos[0].profesor
+              : inscripcionesPorProfesor?.message || 'Sin datos'}
+          </h2>
+          <div className="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2">
+            <span>
+              <strong>Teléfono:</strong>{' '}
+              {datos.length > 0 ? datos[0].telefono_profesor : 'Sin datos'}
+            </span>
+            <span
+              className="d-none d-sm-inline"
+              aria-hidden="true"
+              style={{ color: 'var(--cui-secondary-color)' }}
+            >
+              |
+            </span>
+            <span>
+              <strong>Total de estudiantes:</strong> {totalEstudiantes}
+            </span>
+          </div>
+        </div>
         {cargando ? (
           <LoadingState label="Cargando inscripciones…" />
         ) : !tieneDatosOriginales ? (
@@ -191,6 +219,15 @@ const TablaProfesores = ({
                     datosFiltrados.map((dat, index) => {
                       const esPrimeroDelCurso =
                         index === 0 || dat.curso !== datosFiltrados[index - 1].curso
+                      const idCurso = dat.id_curso || dat.curso || 'Sin curso'
+                      const cursoAbierto =
+                        Boolean(filtrosColumna.estudiante || filtrosColumna.telefono) ||
+                        Boolean(cursosAbiertos[idCurso])
+                      const cantidadEstudiantesCurso = datos.filter(
+                        (inscripcion) =>
+                          (inscripcion.id_curso || inscripcion.curso || 'Sin curso') === idCurso &&
+                          inscripcion.estudiante !== null,
+                      ).length
 
                       return (
                         <Fragment
@@ -201,25 +238,68 @@ const TablaProfesores = ({
                         >
                           {esPrimeroDelCurso && (
                             <>
-                              <CTableRow className="table-inscripcion__group-row">
+                              <CTableRow
+                                className="table-inscripcion__group-row"
+                                role="button"
+                                tabIndex={0}
+                                aria-expanded={cursoAbierto}
+                                onClick={() => alternarCurso(idCurso)}
+                                onKeyDown={(event) => {
+                                  if (
+                                    event.key === 'Enter' &&
+                                    event.target === event.currentTarget
+                                  ) {
+                                    event.preventDefault()
+                                    alternarCurso(idCurso)
+                                  }
+                                }}
+                                style={{
+                                  cursor: 'pointer',
+                                  transition: 'background-color 0.2s ease',
+                                }}
+                              >
                                 <CTableDataCell
                                   colSpan={5}
                                   className="table-inscripcion__group-cell"
                                 >
+                                  <span
+                                    aria-hidden="true"
+                                    className="me-2"
+                                    style={{
+                                      display: 'inline-block',
+                                      fontSize: '1.1rem',
+                                      transform: cursoAbierto ? 'rotate(90deg)' : 'rotate(0deg)',
+                                      transition: 'transform 0.2s ease',
+                                    }}
+                                  >
+                                    ›
+                                  </span>
                                   {dat.curso || 'Sin curso'}
+                                  <span
+                                    className="badge rounded-pill ms-2"
+                                    style={{
+                                      backgroundColor: 'var(--cui-tertiary-bg)',
+                                      color: 'var(--cui-secondary-color)',
+                                      fontSize: '0.75rem',
+                                    }}
+                                  >
+                                    {cantidadEstudiantesCurso}{' '}
+                                    {cantidadEstudiantesCurso === 1 ? 'estudiante' : 'estudiantes'}
+                                  </span>
                                 </CTableDataCell>
                                 <CTableDataCell className="text-end table-inscripcion__group-cell">
                                   <CButton
                                     color="danger"
                                     variant="outline"
                                     size="sm"
-                                    onClick={() =>
+                                    onClick={(event) => {
+                                      event.stopPropagation()
                                       eliminarInscripcionPorCurso(
                                         dat.id_curso,
                                         dat.curso,
                                         idProfesorSeleccionado,
                                       )
-                                    }
+                                    }}
                                     className="inscripcion-action__button"
                                   >
                                     Finalizar curso
@@ -228,7 +308,7 @@ const TablaProfesores = ({
                               </CTableRow>
                             </>
                           )}
-                          {dat.estudiante ? (
+                          {cursoAbierto && dat.estudiante ? (
                             <CTableRow className="table-inscripcion__row">
                               <CTableDataCell className="no-print table-inscripcion__cell"></CTableDataCell>
                               <CTableDataCell className="no-print text-body-secondary table-inscripcion__cell">
@@ -262,7 +342,7 @@ const TablaProfesores = ({
                                 </CButton>
                               </CTableDataCell>
                             </CTableRow>
-                          ) : (
+                          ) : cursoAbierto ? (
                             <CTableRow>
                               <CTableDataCell
                                 colSpan={6}
@@ -271,7 +351,7 @@ const TablaProfesores = ({
                                 Sin inscripciones en este curso
                               </CTableDataCell>
                             </CTableRow>
-                          )}
+                          ) : null}
                         </Fragment>
                       )
                     })
@@ -285,4 +365,5 @@ const TablaProfesores = ({
     </div>
   )
 }
+
 export default TablaProfesores
