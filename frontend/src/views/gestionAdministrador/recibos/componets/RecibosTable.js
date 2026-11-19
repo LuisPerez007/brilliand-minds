@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CButton,
+  CFormSelect,
+  CPagination,
+  CPaginationItem,
   CTable,
   CTableBody,
   CTableDataCell,
@@ -93,6 +96,8 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
     monto_pagado: '',
     fecha_pago: '',
   })
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
 
   const grupos = agruparRecibosPorPadre(recibos)
 
@@ -222,6 +227,82 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
       )
     }) || []
 
+  const totalFiltrado = padreSeleccionado ? recibosHijosFiltrados.length : gruposFiltrados.length
+  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
+  const indiceInicial = (paginaActual - 1) * registrosPorPagina
+  const gruposPagina = gruposFiltrados.slice(indiceInicial, indiceInicial + registrosPorPagina)
+  const recibosHijosPagina = recibosHijosFiltrados.slice(
+    indiceInicial,
+    indiceInicial + registrosPorPagina,
+  )
+  const paginaInicial = Math.max(1, paginaActual - 2)
+  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
+  const paginasVisibles = Array.from(
+    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
+    (_, index) => paginaInicial + index,
+  )
+
+  useEffect(() => {
+    setPaginaActual(1)
+  }, [searchTerm, filtrosResumen, filtrosDetalle, padreSeleccionadoId])
+
+  useEffect(() => {
+    const ultimaPagina = Math.max(1, totalPaginas)
+    setPaginaActual((pagina) => (pagina > ultimaPagina ? ultimaPagina : pagina))
+  }, [totalPaginas])
+
+  const paginacion = totalFiltrado > 0 && (
+    <div className="d-flex flex-column align-items-center gap-2 mt-3">
+      <CPagination
+        aria-label="Paginación de recibos"
+        size="sm"
+        className="mb-0 flex-wrap justify-content-center"
+      >
+        <CPaginationItem
+          disabled={paginaActual === 1}
+          onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
+        >
+          Anterior
+        </CPaginationItem>
+        {paginasVisibles.map((pagina) => (
+          <CPaginationItem
+            key={pagina}
+            active={pagina === paginaActual}
+            onClick={() => setPaginaActual(pagina)}
+          >
+            {pagina}
+          </CPaginationItem>
+        ))}
+        <CPaginationItem
+          disabled={paginaActual === totalPaginas}
+          onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
+        >
+          Siguiente
+        </CPaginationItem>
+      </CPagination>
+      <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
+        <span>
+          Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
+          {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado} registros
+        </span>
+        <CFormSelect
+          size="sm"
+          className="w-auto text-body"
+          aria-label="Registros por página"
+          value={registrosPorPagina}
+          onChange={(event) => {
+            setRegistrosPorPagina(Number(event.target.value))
+            setPaginaActual(1)
+          }}
+        >
+          <option value={10}>10 por página</option>
+          <option value={15}>15 por página</option>
+          <option value={25}>25 por página</option>
+        </CFormSelect>
+      </div>
+    </div>
+  )
+
   if (padreSeleccionado) {
     return (
       <SectionCard description="Detalle de los recibos registrados para el padre o tutor seleccionado.">
@@ -273,7 +354,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                recibosHijosFiltrados.map((recibo, index) => {
+                recibosHijosPagina.map((recibo, index) => {
                   return (
                     <CTableRow
                       key={
@@ -283,7 +364,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
                       className="table-recibos__row"
                     >
                       <CTableDataCell className="table-recibos__cell">
-                        {recibo.id_recibo || index + 1}
+                        {recibo.id_recibo || indiceInicial + index + 1}
                       </CTableDataCell>
                       <CTableDataCell className="table-recibos__cell">
                         {recibo.estudiante || 'Sin estudiante'}
@@ -340,6 +421,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
               )}
             </CTableBody>
           </CTable>
+          {paginacion}
         </div>
       </SectionCard>
     )
@@ -375,7 +457,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
                 </CTableDataCell>
               </CTableRow>
             ) : (
-              gruposFiltrados.map((grupo) => (
+              gruposPagina.map((grupo) => (
                 <CTableRow key={grupo.identificador} className="table-recibos__row">
                   <CTableDataCell className="table-recibos__cell">
                     {grupo.padre_tutor}
@@ -402,6 +484,7 @@ const RecibosTable = ({ recibos, searchTerm = '' }) => {
             )}
           </CTableBody>
         </CTable>
+        {paginacion}
       </div>
     </SectionCard>
   )

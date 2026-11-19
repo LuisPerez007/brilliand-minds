@@ -3,6 +3,8 @@ import {
   CButtonGroup,
   CFormInput,
   CFormSelect,
+  CPagination,
+  CPaginationItem,
   CModal,
   CModalBody,
   CModalFooter,
@@ -18,7 +20,7 @@ import {
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EmptyState, LoadingState, SectionCard, StatusBadge } from '../../../components'
 
 const PadreTutorTable = ({
@@ -34,6 +36,8 @@ const PadreTutorTable = ({
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
   const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
   const obtenerNombreCompleto = (padreTutor) =>
     [
       padreTutor.nombre,
@@ -76,6 +80,30 @@ const PadreTutorTable = ({
     )
   })
   const padresTutoresVisibles = padresTutoresFiltrados
+  const totalFiltrado = padresTutoresVisibles.length
+  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
+  const indiceInicial = (paginaActual - 1) * registrosPorPagina
+  const padresTutoresPagina = padresTutoresVisibles.slice(
+    indiceInicial,
+    indiceInicial + registrosPorPagina,
+  )
+  const paginaInicial = Math.max(1, paginaActual - 2)
+  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
+  const paginasVisibles = Array.from(
+    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
+    (_, index) => paginaInicial + index,
+  )
+
+  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
+  if (filtrosPrevios !== filtrosColumna) {
+    setFiltrosPrevios(filtrosColumna)
+    setPaginaActual(1)
+  }
+
+  const ultimaPagina = Math.max(1, totalPaginas)
+  if (paginaActual > ultimaPagina) {
+    setPaginaActual(ultimaPagina)
+  }
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -177,7 +205,7 @@ const PadreTutorTable = ({
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                padresTutoresVisibles.map((padreTutor) => (
+                padresTutoresPagina.map((padreTutor) => (
                   <CTableRow key={padreTutor.id_tutor} className="table-tutor__row">
                     <CTableDataCell className="table-tutor__cell text-body-secondary">
                       #{padreTutor.id_tutor}
@@ -222,6 +250,58 @@ const PadreTutorTable = ({
               )}
             </CTableBody>
           </CTable>
+          {totalFiltrado > 0 && (
+            <div className="d-flex flex-column align-items-center gap-2 mt-3">
+              <CPagination
+                aria-label="Paginación de padres y tutores"
+                size="sm"
+                className="mb-0 flex-wrap justify-content-center"
+              >
+                <CPaginationItem
+                  disabled={paginaActual === 1}
+                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
+                >
+                  Anterior
+                </CPaginationItem>
+                {paginasVisibles.map((pagina) => (
+                  <CPaginationItem
+                    key={pagina}
+                    active={pagina === paginaActual}
+                    onClick={() => setPaginaActual(pagina)}
+                  >
+                    {pagina}
+                  </CPaginationItem>
+                ))}
+                <CPaginationItem
+                  disabled={paginaActual === totalPaginas}
+                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
+                >
+                  Siguiente
+                </CPaginationItem>
+              </CPagination>
+              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
+                <span>
+                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
+                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
+                  padres o tutores
+                </span>
+                <CFormSelect
+                  size="sm"
+                  className="w-auto text-body"
+                  aria-label="Registros por página"
+                  value={registrosPorPagina}
+                  onChange={(event) => {
+                    setRegistrosPorPagina(Number(event.target.value))
+                    setPaginaActual(1)
+                  }}
+                >
+                  <option value={10}>10 por página</option>
+                  <option value={15}>15 por página</option>
+                  <option value={25}>25 por página</option>
+                </CFormSelect>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
