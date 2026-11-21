@@ -1,5 +1,6 @@
 import CIcon from '@coreui/icons-react'
 import {
+  cilShieldAlt,
   cilBook,
   cilCash,
   cilEducation,
