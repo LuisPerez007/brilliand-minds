@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import rolesAcceso from './rolesAcceso'
+import CardRolAcceso from './components/CardRolAcceso'
+import TableAccesoUsuario from './components/TableAccesoUsuario'
+import { useGestionAcceso } from './hooks/useGestionAcceso'
+
+const GestionAccesos = () => {
+  const [rolSeleccionado, setRolSeleccionado] = useState(null)
+  const gestion = useGestionAcceso()
+
+  const gestionarRol = (idRol) => {
+    if (idRol === 'docente' || idRol === 'estudiante') {
+      setRolSeleccionado(idRol)
+    }
+  }
+
+  const usuarios = rolSeleccionado === 'docente' ? gestion.profesores : gestion.estudiantes
+
+  return (
+    <main className="accesos-page">
+      <header className="accesos-page__header">
+        <h1 className="accesos-page__title">Gestión de accesos</h1>
+        <p className="accesos-page__subtitle">
+          Consulta los roles y permisos establecidos en el sistema.
+        </p>
+      </header>
+
+      <section className="accesos-page__cards" aria-label="Roles del sistema">
+        {rolesAcceso.map((rol) => (
+          <CardRolAcceso
+            key={rol.id}
+            rol={rol}
+            conteo={
+              rol.id === 'docente'
+                ? gestion.conteos.docente
+                : rol.id === 'estudiante'
+                  ? gestion.conteos.estudiante
+                  : undefined
+            }
+            seleccionado={rolSeleccionado === rol.id}
+            onGestionar={gestionarRol}
+          />
+        ))}
+      </section>
+
+      {rolSeleccionado && (
+        <section className="accesos-page__table">
+          <TableAccesoUsuario
+            rol={rolSeleccionado}
+            usuarios={usuarios}
+            cargando={gestion.cargando}
+            onDarBaja={gestion.solicitarBaja}
+            onHabilitar={gestion.habilitarUsuario}
+            usuarioParaBaja={gestion.usuarioParaBaja}
+            cancelarBaja={gestion.cancelarBaja}
+            confirmarBaja={gestion.confirmarBaja}
+            accionEnProceso={gestion.accionEnProceso}
+            onVolver={() => setRolSeleccionado(null)}
+          />
+        </section>
+      )}
+    </main>
+  )
+}
+
+export default GestionAccesos

@@ -24,6 +24,13 @@ const _nav = [
   },
   {
     component: CNavItem,
+    name: 'Gestion de accesos',
+    to: '/admin/accesos',
+    icon: <CIcon icon={cilShieldAlt} customClassName="nav-icon" />,
+    roles: ['administrador'],
+  },
+  {
+    component: CNavItem,
     name: 'Registro de Pagos',
     to: '/admin/recibos',
     icon: <CIcon icon={cilCash} customClassName="nav-icon" />,

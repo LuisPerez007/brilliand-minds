@@ -50,6 +50,10 @@ const CursosResultadosEstudiante = React.lazy(
     import('./views/gestionEstudiante/mostrarCursosEstudiante/mostrarCursosResultadosExamenEstudiante'),
 )
 
+const GestionAccesos = React.lazy(
+  () => import('./views/gestionAdministrador/gestionAccesos/GestionAccesos'),
+)
+
 /**
  * Array of route configuration objects
  *
@@ -66,10 +70,16 @@ const CursosResultadosEstudiante = React.lazy(
  * @example
  * // Route with exact match required
  * { path: '/base', name: 'Base', element: Cards, exact: true }
- */
+ */ GestionAccesos
 const routes = [
   { path: '/', exact: true, name: 'Home' },
   { path: '/dashboard', name: 'Dashboard', element: Dashboard },
+  {
+    path: '/admin/accesos',
+    name: 'Gestion de accesos',
+    element: GestionAccesos,
+    roles: ['administrador'],
+  },
   {
     path: '/admin/recibos',
     name: 'Registro de Recibos',
