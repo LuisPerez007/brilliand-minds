@@ -19,7 +19,7 @@ const _nav = [
   },
   {
     component: CNavTitle,
-    name: 'Administracion',
+    name: 'Gestión de accesos',
     roles: ['administrador'],
   },
   {

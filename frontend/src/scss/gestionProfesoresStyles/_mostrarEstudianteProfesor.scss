@@ -200,3 +200,184 @@ html[data-coreui-theme='dark'] .table-estudiantes-profesor__group-row {
     font-size: 0.8rem;
   }
 }
+
+.estudiantes-profesor__acordeon {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.estudiantes-profesor__curso {
+  overflow: hidden;
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--radius-md);
+  background: var(--cui-body-bg);
+}
+
+.estudiantes-profesor__curso-toggle {
+  width: 100%;
+  min-height: 3.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cui-tertiary-bg);
+  color: var(--cui-body-color);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.estudiantes-profesor__curso-toggle:hover {
+  background: var(--cui-secondary-bg);
+}
+
+.estudiantes-profesor__curso-toggle:focus-visible {
+  outline: 2px solid var(--cui-primary);
+  outline-offset: 2px;
+}
+
+.estudiantes-profesor__curso-nombre {
+  min-width: 0;
+  flex: 1;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.estudiantes-profesor__curso-cantidad {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--radius-pill);
+  color: var(--cui-secondary-color);
+  background: var(--cui-body-bg);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.estudiantes-profesor__curso-flecha {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cui-secondary-color);
+  border-bottom: 2px solid var(--cui-secondary-color);
+  transform: rotate(-45deg);
+  transition: transform 0.2s ease;
+}
+
+.estudiantes-profesor__curso-flecha.is-open {
+  transform: rotate(45deg);
+}
+
+.estudiantes-profesor__curso-panel {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-height 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.estudiantes-profesor__curso-panel.is-open {
+  max-height: 60rem;
+  overflow: visible;
+  opacity: 1;
+  border-top: 1px solid var(--cui-border-color);
+  padding: 0.75rem;
+}
+
+.estudiantes-profesor__curso-panel.is-open > .estudiantes-profesor__empty {
+  padding: 1rem;
+  text-align: center;
+}
+
+.estudiantes-profesor__curso-panel .table-estudiantes-profesor__wrapper {
+  overflow-x: auto;
+}
+
+.estudiantes-profesor__paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.25rem 0.25rem;
+}
+
+.estudiantes-profesor__paginacion-info {
+  color: var(--cui-secondary-color);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.estudiantes-profesor__paginacion-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.estudiantes-profesor__paginacion-boton {
+  min-width: 2.1rem;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--cui-border-color);
+  border-radius: 0.45rem;
+  background: var(--cui-body-bg);
+  color: var(--cui-body-color);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.estudiantes-profesor__paginacion-boton:hover:not(:disabled) {
+  border-color: var(--cui-primary);
+  background: var(--cui-tertiary-bg);
+}
+
+.estudiantes-profesor__paginacion-boton:focus-visible {
+  outline: 2px solid var(--cui-primary);
+  outline-offset: 2px;
+}
+
+.estudiantes-profesor__paginacion-boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.estudiantes-profesor__paginacion-boton--activo {
+  border-color: var(--cui-primary);
+  background: var(--cui-primary);
+  color: var(--cui-white);
+}
+
+.estudiantes-profesor__paginacion-ellipsis {
+  min-width: 1.5rem;
+  text-align: center;
+  color: var(--cui-secondary-color);
+}
+
+@media (max-width: 767.98px) {
+  .estudiantes-profesor__curso-toggle {
+    flex-wrap: wrap;
+  }
+
+  .estudiantes-profesor__curso-nombre {
+    flex-basis: calc(100% - 2rem);
+  }
+
+  .estudiantes-profesor__paginacion {
+    flex-direction: column;
+  }
+
+  .estudiantes-profesor__paginacion-info {
+    width: 100%;
+    text-align: center;
+  }
+}
