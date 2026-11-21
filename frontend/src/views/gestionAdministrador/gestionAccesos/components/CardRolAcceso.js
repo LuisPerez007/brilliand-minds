@@ -12,7 +12,7 @@ const CardRolAcceso = ({ rol, conteo, seleccionado, onGestionar }) => {
         <h2 className="accesos-card__title">{rol.nombre}</h2>
         <CBadge
           color={rol.insignia.tipo}
-          className={`accesos-card__badge accesos-card__badge--${rol.insignia.tipo}`}
+          className={`accesos-card__badge CcardBody accesos-card__badge--${rol.insignia.tipo}`}
         >
           {rol.insignia.texto}
         </CBadge>
