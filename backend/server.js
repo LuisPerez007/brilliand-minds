@@ -24,6 +24,8 @@ import { verificarApiKey } from './middlewares/validacionChatbot/apiKey.middlewa
 import { verificarToken } from './middlewares/veriificarToken.js'
 import { requireRole } from './middlewares/requireRole.js'
 
+import superAdministradorRoutes from './routes/gestionAdministrador/superAdministrador.js'
+
 dotenv.config({ path: './.env' })
 const app = express()
 const puerto = process.env.PORT ?? 5000
@@ -41,6 +43,8 @@ app.use('/', autorizacionRoutes)
 app.use('/', preInscripcionRoutes)
 
 app.use('/public', publicRoutes)
+
+app.use('/admin', verificarToken, requireRole('administrador'), superAdministradorRoutes)
 
 app.use('/admin', verificarToken, requireRole('administrador'), estudiantesRoutes)
 app.use('/admin', verificarToken, requireRole('administrador'), cursosRoutes)

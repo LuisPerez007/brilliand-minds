@@ -54,6 +54,10 @@ const GestionAccesos = React.lazy(
   () => import('./views/gestionAdministrador/gestionAccesos/GestionAccesos'),
 )
 
+const Administradores = React.lazy(
+  () => import('./views/gestionAdministrador/Administradores/Administradores'),
+)
+
 /**
  * Array of route configuration objects
  *
@@ -78,6 +82,12 @@ const routes = [
     path: '/admin/accesos',
     name: 'Gestion de accesos',
     element: GestionAccesos,
+    roles: ['administrador'],
+  },
+  {
+    path: '/admin/administradores',
+    name: 'Administradores',
+    element: Administradores,
     roles: ['administrador'],
   },
   {

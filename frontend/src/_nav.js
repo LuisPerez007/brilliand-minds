@@ -20,7 +20,7 @@ const _nav = [
   },
   {
     component: CNavTitle,
-    name: 'Gestión de accesos',
+    name: 'Administrador',
     roles: ['administrador'],
   },
   {
@@ -28,6 +28,13 @@ const _nav = [
     name: 'Gestion de accesos',
     to: '/admin/accesos',
     icon: <CIcon icon={cilShieldAlt} customClassName="nav-icon" />,
+    roles: ['administrador'],
+  },
+  {
+    component: CNavItem,
+    name: 'Administradores',
+    to: '/admin/administradores',
+    icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
     roles: ['administrador'],
   },
   {

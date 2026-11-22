@@ -317,8 +317,21 @@ GET http://localhost:5000/estudiante/curso/calificaciones/19
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZW1haWwiOiJzZXJhZmlub0BnbWFpbC5jb20iLCJyb2xlIjoiZXN0dWRpYW50ZSIsImlhdCI6MTc4Nzg2Nzk5NCwiZXhwIjoxNzg3ODcxNTk0fQ.CicZGrW2hcsKwPzzKCUKWzXhb4P195QBI6DWEbMsEeY
 
 
-### APLICANDO LOGIN
-POST http://localhost:5000/login
+
+
+
+@baseUrl = http://localhost:5000
+# Pega aquí el token del SUPER administrador (es_super = true)
+@tokenSuper = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzk1Mzc4MTEzLCJleHAiOjE3OTUzNzg3MTN9.j8pw1priHGlIk4eWig07Q69H29FeWS3KopyGCRjfmT0
+# Pega aquí el token de un administrador NORMAL (es_super = false)
+@tokenNormal = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTI4LCJlbWFpbCI6Im1hcmlhLmZsb3Jlc0BnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW5pc3RyYWRvciIsImlhdCI6MTc5NTM3ODMzNiwiZXhwIjoxNzk1Mzc4OTM2fQ.o8i3R4d-PCy7gUF4Cx1vOfAC4RyzwvTpd6K3wx8oF68
+
+### ==========================================================
+### LOGIN (copiar el token de la respuesta y pegarlo arriba)
+### ==========================================================
+
+### Login super administrador
+POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
@@ -326,202 +339,286 @@ Content-Type: application/json
     "password": "luis"
 }
 
-
-### probando habiliatar
-PUT http://localhost:5000/admin/habilitar-usuario/120
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzkwNTcxMzQ1LCJleHAiOjE3OTA1NzE5NDV9.iZ6gZPzIgP3ogdZh8LJ78AZ_Cc3v-5VE9AoAGcI1Gl4
-
-### aplicando mostrar padres y tutores
-GET http://localhost:5000/admin/padres-tutores
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzkwNDc0NTY0LCJleHAiOjE3OTA0NzUxNjR9.wPBJd1mew0qpnhQfURcbWPOK8qgwY0qfEFe19q2pQWE
-
-### mostrando cursos por vencer
-GET http://localhost:5000/admin/cursos/por-vencer
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzkwNTQ4OTgyLCJleHAiOjE3OTA1NDk1ODJ9.QLZtNuUcybC5XocluU-q5urnWE72i2JmuSB9AbBKY60
-
-### Crear un nuevo Padre/Tutor (Como Administrador)
-PUT http://localhost:5000/admin/padres-tutores/actualizar/1
+### Login administrador normal
+POST {{baseUrl}}/login
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzg5MDgxMTM4LCJleHAiOjE3ODkwODQ3Mzh9.GzF32TEO-t4wPsbTO416Jj1GBPL89JFNEFNB2ZdJHwM
+
+{
+    "email": "maria.flores@gmail.com",
+    "password": "5554321"
+}
+
+### ==========================================================
+### GET - MOSTRAR ADMINISTRADORES
+### ==========================================================
+
+### Mostrar administradores (super admin) -> 200
+GET {{baseUrl}}/admin/administradores
+Authorization: Bearer {{tokenSuper}}
+
+### Mostrar administradores (admin normal) -> 403
+GET {{baseUrl}}/admin/administradores
+Authorization: Bearer {{tokenNormal}}
+
+### Mostrar administradores (sin token) -> 401
+GET {{baseUrl}}/admin/administradores
+
+### ==========================================================
+### POST - CREAR ADMINISTRADOR
+### ==========================================================
+
+### Crear administrador correcto -> 201
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Carlos",
+  "apellidoPaterno": "Quispe",
+  "apellidoMaterno": "Mamani",
+  "ci": "9876543",
+  "telefono": "78945612",
+  "email": "carlos.quispe@gmail.com"
+}
+
+### Crear sin apellido materno ni teléfono (opcionales) -> 201
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Maria",
+  "apellidoPaterno": "Flores",
+  "ci": "5554321",
+  "email": "maria.flores@gmail.com"
+}
+
+### Crear sin nombre -> 400 (validator)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
 
 {
   "nombre": "",
-  "apellidoPaterno": "Vargas",
+  "apellidoPaterno": "Quispe",
+  "ci": "1112223",
+  "email": "sinnombre@gmail.com"
+}
+
+### Crear con email inválido -> 400 (validator)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Pedro",
+  "apellidoPaterno": "Rojas",
+  "ci": "1112224",
+  "email": "correo-invalido"
+}
+
+### Crear sin email -> 400 (validator)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Pedro",
+  "apellidoPaterno": "Rojas",
+  "ci": "1112225"
+}
+
+### Crear con teléfono no numérico -> 400 (validator)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Pedro",
+  "apellidoPaterno": "Rojas",
+  "ci": "1112226",
+  "telefono": "abc123",
+  "email": "pedro.rojas@gmail.com"
+}
+
+### Crear con CI duplicado -> 400 ci_duplicado (usa un CI ya registrado)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Otro",
+  "apellidoPaterno": "Usuario",
+  "ci": "9876543",
+  "email": "otro.usuario@gmail.com"
+}
+
+### Crear con email duplicado -> 400 usuario_duplicado (usa un correo ya registrado)
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Otro",
+  "apellidoPaterno": "Usuario",
+  "ci": "3334445",
+  "email": "carlos.quispe@gmail.com"
+}
+
+### Crear (admin normal) -> 403
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+Authorization: Bearer {{tokenNormal}}
+
+{
+  "nombre": "Intruso",
+  "apellidoPaterno": "Prueba",
+  "ci": "7778889",
+  "email": "intruso@gmail.com"
+}
+
+### Crear (sin token) -> 401
+POST {{baseUrl}}/admin/administradores
+Content-Type: application/json
+
+{
+  "nombre": "Intruso",
+  "apellidoPaterno": "Prueba",
+  "ci": "7778889",
+  "email": "intruso@gmail.com"
+}
+
+### ==========================================================
+### PUT - ACTUALIZAR ADMINISTRADOR
+### (cambia el 2 por el id_administrador que quieras probar)
+### ==========================================================
+
+### Actualizar correcto -> 200
+PUT {{baseUrl}}/admin/administradores/2
+Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
+
+{
+  "nombre": "Carlos Alberto",
+  "apellidoPaterno": "Quispe",
   "apellidoMaterno": "Mamani",
-  "ci": "7654321",
+  "ci": "9876543",
   "telefono": "78945612",
-  "direccion": "Av. Murillo #123"
+  "email": "carlos.quispe@gmail.com"
 }
 
-### Eliminar un Padre/Tutor por ID (Como Administrador)
-DELETE http://localhost:5000/admin/padres-tutores/eliminar/2
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzg5MDgxMTM4LCJleHAiOjE3ODkwODQ3Mzh9.GzF32TEO-t4wPsbTO416Jj1GBPL89JFNEFNB2ZdJHwM
-
-
-### APLICANDO REGISTRO
-POST http://localhost:5000/admin/estudiantes
+### Actualizar cambiando email y CI (también actualiza usuario y contraseña) -> 200
+PUT {{baseUrl}}/admin/administradores/2
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzg5MDkyOTk0LCJleHAiOjE3ODkwOTY1OTR9.goSLt6MIHh_ey7vSNZQXT6QxSTvkcfTXrXeBBtD_8a8
+Authorization: Bearer {{tokenSuper}}
 
 {
-  
-  "nombre": "bbbb",
-  "apellidoPaterno": "Perez",
-  "apellidoMaterno": "Gomez",
-  "ci": "78778967",
-  "direccion": "La Paz",
-  "telefono": "9823599",
-  "email": "bb@gmail.com",
-  "colegio": "colegio de la paz",
-  "idTutor": 1
-
+  "nombre": "Carlos Alberto",
+  "apellidoPaterno": "Quispe",
+  "apellidoMaterno": "Mamani",
+  "ci": "9876544",
+  "telefono": "78945612",
+  "email": "carlos.nuevo@gmail.com"
 }
 
-### ruts publicas
-GET http://localhost:5000/public/cursos-disponibles
-
-### mostrando recibos
-GET http://localhost:5000/admin/inscripciones/mostrar-recibos
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzg5NTA0Mjg2LCJleHAiOjE3ODk1MDc4ODZ9.g3XyiCdTxRLuWm0kVvQl_dmBsOYVUsoKOSi161ztvHw
-
-### registrar recibos
-POST http://localhost:5000/admin/inscripciones/registrar-recibos
+### Actualizar sin nombre -> 400 (validator)
+PUT {{baseUrl}}/admin/administradores/2
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzg5NjgzMDY3LCJleHAiOjE3ODk2ODY2Njd9.V1zHAxI9nniPPs-RVx4rSBq-TIhvF41F7twm-xpqg1E
+Authorization: Bearer {{tokenSuper}}
 
 {
-    "idInscripcion": 108,
-    "padreTutor": "Juan Pérez",
-    "padreCi": "123456789",
-    "montoPagado": 250.00,
-    "idPadre": 1,
-    "idEstudiante": 29,
-    "estudiante": "Juan Pérez",
-    "idCurso": 21,
-    "curso": "Matemáticas"
+  "nombre": "",
+  "apellidoPaterno": "Quispe",
+  "ci": "9876543",
+  "email": "carlos.quispe@gmail.com"
 }
 
-### ELIMINAR INSCRIPCIONES POR CURSO
-DELETE http://localhost:5000/admin/inscripciones/eliminar-por-curso/1
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTEsImVtYWlsIjoibG9heXphQGdtYWlsLmNvbSIsInJvbGUiOiJwcm9mZXNvciIsImlhdCI6MTc5MDQ3Mjk5MCwiZXhwIjoxNzkwNDczNTkwfQ.BWK2pZiRTMnNfet2Xh-O9u2NysdxzPFT2EB914ddtHM
-
-### Mostrar exámenes ya calificados
-GET http://localhost:5000/docente/cursos/evaluacion/examen/ya-calificados/19
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTEsImVtYWlsIjoibG9heXphQGdtYWlsLmNvbSIsInJvbGUiOiJwcm9mZXNvciIsImlhdCI6MTc5MDQ3NTU5MSwiZXhwIjoxNzkwNDc2MTkxfQ.863Bf10uOL8JG1qzh0HiQPJCuZwmlYTLqD6cu74Wtno
-
-### APLICANDO LOGIN PROFESOR
-POST http://localhost:5000/login
+### Actualizar con CI de otro administrador -> 400 ci_duplicado
+PUT {{baseUrl}}/admin/administradores/2
 Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
 
 {
-    "email": "administrador@gmail.com",
-    "password": "luis"
+  "nombre": "Carlos",
+  "apellidoPaterno": "Quispe",
+  "ci": "5554321",
+  "email": "carlos.quispe@gmail.com"
 }
 
-####
-
-@baseUrl = http://localhost:5000/api/chatbot
-@apiKey = 0a0fdae84dc473fd1cf5646912f7a9d9abf9280642b8e0b2789ef3b702bed66a
-
-### 1. Identificar usuario por teléfono
-POST {{baseUrl}}/identificar
+### Actualizar con email de otro administrador -> 400 duplicado
+PUT {{baseUrl}}/admin/administradores/2
 Content-Type: application/json
-x-api-key: {{apiKey}}
+Authorization: Bearer {{tokenSuper}}
 
 {
-    "telefono": "55555555"
+  "nombre": "Carlos",
+  "apellidoPaterno": "Quispe",
+  "ci": "9876543",
+  "email": "maria.flores@gmail.com"
 }
 
-### 2. Consultar pagos de un estudiante
-GET {{baseUrl}}/estudiantes/1/pagos?telefono=71234567
-x-api-key: {{apiKey}}
-
-### 3. Consultar inscripción de un estudiante
-GET {{baseUrl}}/estudiantes/1/inscripcion?telefono=71234567
-x-api-key: {{apiKey}}
-
-### 4. Consultar calificaciones de un estudiante
-GET {{baseUrl}}/estudiantes/1/calificaciones?telefono=71234567
-x-api-key: {{apiKey}}
-
-### 5. Prueba SIN clave (debe responder 401)
-POST {{baseUrl}}/identificar
+### Actualizar administrador inexistente -> 404
+PUT {{baseUrl}}/admin/administradores/99999
 Content-Type: application/json
+Authorization: Bearer {{tokenSuper}}
 
 {
-    "telefono": "71234567"
+  "nombre": "Fantasma",
+  "apellidoPaterno": "Inexistente",
+  "ci": "0000001",
+  "email": "fantasma@gmail.com"
 }
 
-### 6. Prueba con clave INCORRECTA (debe responder 401)
-GET {{baseUrl}}/estudiantes/1/pagos?telefono=71234567
-x-api-key: clave-falsa
-
-#### mostrar estudiantes
-GET  http://localhost:5000/admin/estudiantes
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzkxNDg0MDc3LCJleHAiOjE3OTE0ODQ2Nzd9.OykC4NmCmTCRuAJAljFbGedR7Ffs_10top9Ic90NkLI
-
-### Cursos activos
-GET {{baseUrl}}/cursos
-x-api-key: {{apiKey}}
-
-
-### Inscripción de un estudiante (id 67 = Dorian)
-GET {{baseUrl}}/estudiantes/67/inscripcion?telefono=55555555
-x-api-key: {{apiKey}}
-
-### Debe dar 403: estudiante que no pertenece a ese teléfono
-GET {{baseUrl}}/estudiantes/1/inscripcion?telefono=55555555
-x-api-key: {{apiKey}}
-
-### Calificaciones de un estudiante (id 60 = Juan 222, teléfono 69640048)
-GET {{baseUrl}}/estudiantes/60/calificaciones?telefono=69640048
-x-api-key: {{apiKey}}
-
-### Calificaciones de un estudiante con notas (id 37, tiene la calificación 39)
-GET {{baseUrl}}/estudiantes/37/calificaciones?telefono=69540048
-x-api-key: {{apiKey}}
-
-### Debe dar 403: estudiante que no pertenece a ese teléfono
-GET {{baseUrl}}/estudiantes/1/calificaciones?telefono=69640048
-x-api-key: {{apiKey}}
-
-### Debe dar 400: sin teléfono
-GET {{baseUrl}}/estudiantes/60/calificaciones
-x-api-key: {{apiKey}}
-
-### Debe dar 401 o 403: sin API Key
-GET {{baseUrl}}/estudiantes/60/calificaciones?telefono=69640048
-
-
-### probando chat
-POST http://localhost:5679/webhook-test/aviso-pago
+### Actualizar (admin normal) -> 403
+PUT {{baseUrl}}/admin/administradores/2
 Content-Type: application/json
-x-api-key: BMn8K7xQ2vL9mR5pT1wZ6aH3yD0cN4sJ7uE2bV9kX6fG3pR8tY1wA5mD0zH7cL4v
+Authorization: Bearer {{tokenNormal}}
 
 {
-  "telefono": "69540048",
-  "estudiante": "prueba 2",
-  "curso": "lenguaje",
-  "montoPagado": "100.00",
-  "fechaPago": "2026-10-09T19:00:00.000Z",
-  "idRecibo": 99
+  "nombre": "Carlos",
+  "apellidoPaterno": "Quispe",
+  "ci": "9876543",
+  "email": "carlos.quispe@gmail.com"
 }
 
+### ==========================================================
+### DELETE - DAR DE BAJA (baja lógica: estado = 'Inactivo')
+### ==========================================================
 
+### Dar de baja administrador -> 200
+DELETE {{baseUrl}}/admin/administradores/2
+Authorization: Bearer {{tokenSuper}}
 
-### probando
-POST http://localhost:5000/admin/inscripciones/registrar-recibos
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwiaWF0IjoxNzkyMjgyNzI2LCJleHAiOjE3OTIyODMzMjZ9.lFgdE--UZEFAKG3zuqdBDJZXBI3T7gXfi-dOUy3H9MM
-Content-Type: application/json
+### Dar de baja al super administrador (id 1) -> 403
+DELETE {{baseUrl}}/admin/administradores/1
+Authorization: Bearer {{tokenSuper}}
 
-{
-  "idInscripcion": null,
-  "padreTutor": "Julio Perezz Molina",
-  "padreCi": "7654321",
-  "montoPagado": 100,
-  "idPadre": 12,
-  "idEstudiante": 56,
-  "estudiante": "prueba 2 prueba 2 prueba 2",
-  "idCurso": null,
-  "curso": "lenguaje"
-}
+### Dar de baja administrador inexistente -> 404
+DELETE {{baseUrl}}/admin/administradores/99999
+Authorization: Bearer {{tokenSuper}}
+
+### Dar de baja (admin normal) -> 403
+DELETE {{baseUrl}}/admin/administradores/2
+Authorization: Bearer {{tokenNormal}}
+
+### Dar de baja (sin token) -> 401
+DELETE {{baseUrl}}/admin/administradores/2
+
+### ==========================================================
+### PUT - ACTIVAR ADMINISTRADOR (estado = 'Activo')
+### ==========================================================
+
+### Activar administrador -> 200
+PUT {{baseUrl}}/admin/administradores/2/activar
+Authorization: Bearer {{tokenSuper}}
+
+### Activar administrador inexistente -> 404
+PUT {{baseUrl}}/admin/administradores/99999/activar
+Authorization: Bearer {{tokenSuper}}
+
+### Activar (admin normal) -> 403
+PUT {{baseUrl}}/admin/administradores/2/activar
+Authorization: Bearer {{tokenNormal}}
+
+### Activar (sin token) -> 401
+PUT {{baseUrl}}/admin/administradores/2/activar
