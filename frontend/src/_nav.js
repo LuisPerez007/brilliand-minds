@@ -36,6 +36,7 @@ const _nav = [
     to: '/admin/administradores',
     icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
     roles: ['administrador'],
+    soloSuper: true,
   },
   {
     component: CNavItem,

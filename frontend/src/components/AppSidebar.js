@@ -11,6 +11,7 @@
  * - Footer with toggle button
  * - Dark color scheme
  * - Fixed positioning
+ * - Oculta los ítems marcados con soloSuper si el usuario no es super administrador
  *
  * @component
  * @example
@@ -19,21 +20,17 @@
  * )
  */
 
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 
-import {
-  CSidebar,
-  CSidebarBrand,
-  CSidebarFooter,
-  CSidebarHeader,
-  CSidebarToggler,
-} from '@coreui/react'
+import { CSidebar, CSidebarFooter, CSidebarHeader, CSidebarToggler } from '@coreui/react'
 import { AppSidebarNav } from './AppSidebarNav'
 
 import logo0 from '../assets/images/logo0.svg'
 // sidebar nav config
 import navigation from '../_nav'
+import { verificarEsSuper } from '../services/gestionAdministrador/superAdministrador'
+import { obtenerRol } from '../views/utils/usuario'
 
 /**
  * AppSidebar functional component
@@ -51,6 +48,30 @@ const AppSidebar = () => {
   const dispatch = useDispatch()
   const unfoldable = useSelector((state) => state.sidebarUnfoldable)
   const sidebarShow = useSelector((state) => state.sidebarShow)
+  const [esSuper, setEsSuper] = useState(false)
+
+  // Solo un administrador necesita saber si además es super administrador
+  useEffect(() => {
+    if (obtenerRol() !== 'administrador') return undefined
+    let activo = true
+    verificarEsSuper()
+      .then((valor) => {
+        if (activo) setEsSuper(valor === true)
+      })
+      .catch(() => {
+        if (activo) setEsSuper(false)
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  // Oculta los ítems marcados con soloSuper si el usuario no es super administrador
+  const items = useMemo(
+    () =>
+      navigation.filter((item) => !item.soloSuper || esSuper).map(({ soloSuper, ...item }) => item),
+    [esSuper],
+  )
 
   return (
     <CSidebar
@@ -80,7 +101,7 @@ const AppSidebar = () => {
         />
       </CSidebarHeader>
 
-      <AppSidebarNav items={navigation} />
+      <AppSidebarNav items={items} />
       <CSidebarFooter className="border-top d-none d-lg-flex">
         <CSidebarToggler
           onClick={() => dispatch({ type: 'set', sidebarUnfoldable: !unfoldable })}
