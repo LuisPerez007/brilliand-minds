@@ -14,7 +14,7 @@
   margin: 0;
   font-size: 1.75rem;
   font-weight: 700;
-  color: rgba(var(--cui-primary-rgb), 0.15);
+  color: var(--cui-dark);
 }
 
 .accesos-page__subtitle {
@@ -89,6 +89,7 @@
 .accesos-card__description {
   min-height: 3rem;
   margin: 1rem 0 0.5rem;
+  color: var(--cui-dark);
 }
 
 .accesos-card__conteo {
