@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import rolesAcceso from './rolesAcceso'
 import CardRolAcceso from './components/CardRolAcceso'
 import TableAccesoUsuario from './components/TableAccesoUsuario'
@@ -11,10 +11,18 @@ const GestionAccesos = () => {
   const gestionarRol = (idRol) => {
     if (idRol === 'docente' || idRol === 'estudiante') {
       setRolSeleccionado(idRol)
+      tablaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 
   const usuarios = rolSeleccionado === 'docente' ? gestion.profesores : gestion.estudiantes
+  const tablaRef = useRef(null)
+
+  useEffect(() => {
+    if (rolSeleccionado && tablaRef.current) {
+      tablaRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [rolSeleccionado])
 
   return (
     <main className="accesos-page">
@@ -44,7 +52,7 @@ const GestionAccesos = () => {
       </section>
 
       {rolSeleccionado && (
-        <section className="accesos-page__table">
+        <section ref={tablaRef} className="accesos-page__table">
           <TableAccesoUsuario
             rol={rolSeleccionado}
             usuarios={usuarios}

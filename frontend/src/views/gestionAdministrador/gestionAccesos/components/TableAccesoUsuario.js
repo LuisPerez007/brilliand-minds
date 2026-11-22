@@ -252,7 +252,7 @@ const TableAccesoUsuario = ({
                           className="accesos-table__action"
                           disabled={Boolean(accionEnProceso)}
                         >
-                          Dar de baja
+                          Retirar
                         </CButton>
                       ) : (
                         <CButton
