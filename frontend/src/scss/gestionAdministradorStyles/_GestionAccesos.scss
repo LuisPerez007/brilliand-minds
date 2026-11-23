@@ -1,8 +1,11 @@
+/* ==========================================================
+   PÁGINA
+   ========================================================== */
 .accesos-page {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  color: var(--cui-body-color);
+  width: 100%;
   background: transparent;
 }
 
@@ -18,12 +21,12 @@
   margin: 0;
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--cui-secondary);
+  color: var(--text-primary);
 }
 
 .accesos-page__subtitle {
   margin: 0.35rem 0 0;
-  color: var(--cui-secondary-color);
+  color: var(--text-secondary);
 }
 
 .accesos-page__cards {
@@ -32,22 +35,28 @@
   gap: 1rem;
 }
 
+/* ==========================================================
+   TARJETAS DE ROLES
+   ========================================================== */
 .accesos-card {
   min-width: 0;
   padding: 1.25rem;
-  border: 1px solid var(--cui-border-color);
-  border-radius: 0.75rem;
-  background: var(--cui-body-bg);
-  transition: border-color 0.18s ease, background 0.18s ease;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
 }
 
 .accesos-card:hover {
-  border-color: var(--cui-primary);
+  border-color: var(--brand-primary);
 }
 
 .accesos-card--seleccionada {
-  border-color: var(--cui-primary);
-  background: rgba(var(--cui-primary-rgb), 0.06);
+  border-color: var(--brand-primary);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08) 0%, #ffffff 100%);
 }
 
 .accesos-card__header {
@@ -61,6 +70,7 @@
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
+  color: var(--text-primary);
 }
 
 .accesos-card__badge {
@@ -70,36 +80,36 @@
   font-weight: 700;
 }
 
-.accesos-card__badge--primary {
-  color: var(--cui-primary);
-  background: rgba(var(--cui-primary-rgb), 0.15);
+.accesos-card .accesos-card__badge--primary {
+  color: var(--brand-primary);
+  background: rgba(37, 99, 235, 0.12);
 }
 
-.accesos-card__badge--success {
-  color: var(--cui-success);
-  background: rgba(var(--cui-success-rgb), 0.15);
+.accesos-card .accesos-card__badge--success {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.15);
 }
 
-.accesos-card__badge--secondary {
-  color: var(--cui-secondary-color);
-  background: var(--cui-tertiary-bg);
+.accesos-card .accesos-card__badge--warning {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.18);
 }
 
-.accesos-card__description,
-.accesos-card__conteo {
-  color: var(--cui-secondary-color);
+.accesos-card .accesos-card__badge--secondary {
+  color: var(--text-secondary);
+  background: rgba(148, 163, 184, 0.18);
 }
 
 .accesos-card__description {
   min-height: 3rem;
   margin: 1rem 0 0.5rem;
-  color: var(--cui-secondary);
+  color: var(--text-secondary);
 }
 
 .accesos-card__conteo {
   margin: 0 0 0.75rem;
   font-weight: 600;
-  color: var(--cui-secondary);
+  color: var(--text-secondary);
 }
 
 .accesos-card__actions {
@@ -109,7 +119,7 @@
 }
 
 .accesos-card__actions .btn:focus-visible {
-  outline: 2px solid var(--cui-primary);
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 
@@ -119,12 +129,13 @@
   gap: 1rem;
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--cui-border-color);
+  border-top: 1px solid rgba(147, 197, 253, 0.35);
 }
 
 .accesos-card__permisos h3 {
   font-size: 0.85rem;
   text-transform: uppercase;
+  color: var(--text-primary);
 }
 
 .accesos-card__permisos ul {
@@ -135,33 +146,43 @@
 
 .accesos-card__permisos li {
   margin-top: 0.35rem;
-  color: var(--cui-body-color);
+  color: var(--text-primary);
 }
 
 .accesos-card__permiso--puede span {
-  color: var(--cui-success);
+  color: #16a34a;
 }
 
 .accesos-card__permiso--no-puede span {
-  color: var(--cui-secondary-color);
+  color: var(--text-secondary);
 }
 
+/* ==========================================================
+   TABLA DE USUARIOS
+   ========================================================== */
 .accesos-table__section-header {
+  width: 100%;
+}
+
+.accesos-table__section-title {
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.accesos-table__section-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.accesos-table__section-title {
-  margin: 0 0 0.25rem;
-}
-
 .accesos-table__wrapper {
   overflow-x: auto;
-  border: 1px solid var(--cui-border-color);
-  border-radius: 0.75rem;
-  background: var(--cui-body-bg);
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: var(--shadow-sm);
 }
 
 .accesos-table__table {
@@ -174,13 +195,13 @@
 
 .accesos-table__head {
   padding: 0.9rem 1rem !important;
-  background: var(--cui-tertiary-bg) !important;
-  color: var(--cui-body-color) !important;
+  background: rgba(37, 99, 235, 0.06) !important;
+  color: var(--text-primary) !important;
   font-size: 0.75rem !important;
   font-weight: 700 !important;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.05em !important;
   text-transform: uppercase;
-  border-bottom: 1px solid var(--cui-border-color) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.35) !important;
 }
 
 .accesos-table__heading {
@@ -192,6 +213,7 @@
 
 .accesos-table__filter-toggle {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   width: 1.5rem;
@@ -200,7 +222,7 @@
   border: 0;
   border-radius: 0.25rem;
   background: transparent;
-  color: var(--cui-secondary-color);
+  color: rgba(71, 85, 105, 0.75);
   cursor: pointer;
 }
 
@@ -212,12 +234,12 @@
 .accesos-table__filter-toggle:hover,
 .accesos-table__filter-toggle:focus-visible,
 .accesos-table__filter-toggle.is-active {
-  color: var(--cui-primary);
+  color: var(--brand-primary);
 }
 
 .accesos-table__filter-toggle:focus-visible,
 .accesos-table__action:focus-visible {
-  outline: 2px solid var(--cui-primary);
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 
@@ -228,27 +250,36 @@
   letter-spacing: normal;
 }
 
+.accesos-table__filter-control .form-control,
+.accesos-table__filter-control .form-select {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
+
 .accesos-table__row {
-  transition: background 0.18s ease;
+  transition: background-color 0.2s ease;
 }
 
 .accesos-table__row:hover {
-  background: var(--cui-tertiary-bg);
+  background: rgba(37, 99, 235, 0.02);
 }
 
 .accesos-table__cell {
   padding: 1rem !important;
-  background: transparent !important;
-  color: var(--cui-body-color) !important;
-  border-bottom: 1px solid var(--cui-border-color) !important;
+  color: var(--text-primary) !important;
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.3) !important;
   vertical-align: middle;
 }
 
 .accesos-table__empty-results {
   padding: 1rem !important;
   text-align: center;
-  color: var(--cui-secondary-color);
-  background: var(--cui-tertiary-bg);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(148, 163, 184, 0.04);
 }
 
 .accesos-table__action {
@@ -260,28 +291,161 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin: 0.75rem 0;
 }
 
 .accesos-table__pagination-info {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: var(--cui-secondary-color);
+  color: var(--text-secondary);
 }
 
+/* ==========================================================
+   DARK
+   ========================================================== */
+html[data-coreui-theme='dark'] .accesos-page__title,
+html[data-coreui-theme='dark'] .accesos-card__title,
+html[data-coreui-theme='dark'] .accesos-card__permisos h3,
+html[data-coreui-theme='dark'] .accesos-card__permisos li,
+html[data-coreui-theme='dark'] .accesos-table__head,
+html[data-coreui-theme='dark'] .accesos-table__cell {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+html[data-coreui-theme='dark'] .accesos-page__subtitle,
+html[data-coreui-theme='dark'] .accesos-card__description,
+html[data-coreui-theme='dark'] .accesos-card__conteo,
+html[data-coreui-theme='dark'] .accesos-card__permiso--no-puede span,
+html[data-coreui-theme='dark'] .accesos-table__pagination-info {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+html[data-coreui-theme='dark'] .accesos-card {
+  background: linear-gradient(180deg, #111827 0%, #1d1e2b 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 25px rgba(2, 6, 23, 0.3);
+}
+
+html[data-coreui-theme='dark'] .accesos-card:hover {
+  border-color: var(--brand-primary);
+}
+
+html[data-coreui-theme='dark'] .accesos-card--seleccionada {
+  border-color: var(--brand-primary);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.18) 0%, #1d1e2b 100%);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__badge--primary {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.22);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__badge--success {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__badge--warning {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__badge--secondary {
+  color: rgba(255, 255, 255, 0.74);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__permisos {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-coreui-theme='dark'] .accesos-card__permiso--puede span {
+  color: #86efac;
+}
+
+html[data-coreui-theme='dark'] .accesos-table__wrapper {
+  background: #1d1e2b;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-coreui-theme='dark'] .accesos-table__head {
+  background: #14151f !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-coreui-theme='dark'] .accesos-table__filter-toggle {
+  color: rgba(226, 232, 240, 0.7);
+}
+
+html[data-coreui-theme='dark'] .accesos-table__filter-toggle:hover,
+html[data-coreui-theme='dark'] .accesos-table__filter-toggle:focus-visible,
+html[data-coreui-theme='dark'] .accesos-table__filter-toggle.is-active {
+  color: #93c5fd;
+}
+
+html[data-coreui-theme='dark'] .accesos-table__filter-control .form-control,
+html[data-coreui-theme='dark'] .accesos-table__filter-control .form-select {
+  border-color: rgba(255, 255, 255, 0.14);
+  background-color: #1d1e2b;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+html[data-coreui-theme='dark'] .accesos-table__filter-control .form-control:focus,
+html[data-coreui-theme='dark'] .accesos-table__filter-control .form-select:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 0.15rem rgba(37, 99, 235, 0.2);
+}
+
+html[data-coreui-theme='dark'] .accesos-table__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-coreui-theme='dark'] .accesos-table__cell {
+  background-color: transparent !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-coreui-theme='dark'] .accesos-table__empty-results {
+  color: rgba(255, 255, 255, 0.74);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
 @media (max-width: 767.98px) {
   .accesos-page__cards {
     grid-template-columns: 1fr;
   }
 
-  .accesos-card__header,
-  .accesos-table__section-header {
+  .accesos-card {
+    padding: 1rem;
+  }
+
+  .accesos-card__header {
     align-items: flex-start;
   }
 
   .accesos-card__permisos {
     grid-template-columns: 1fr;
+  }
+
+  .accesos-table__section-summary {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .accesos-table__section-summary .btn {
+    width: 100%;
+  }
+
+  .accesos-table__head,
+  .accesos-table__cell {
+    padding: 0.8rem 0.7rem !important;
+    font-size: 0.8rem;
   }
 }

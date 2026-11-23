@@ -162,17 +162,17 @@ const TableAccesoUsuario = ({
     <SectionCard
       actions={
         <div className="accesos-table__section-header">
-          <div>
-            <h2 className="bm-section-card-title accesos-table__section-title">
-              {esDocente ? 'Docentes con acceso' : 'Estudiantes con acceso'}
-            </h2>
+          <h2 className="bm-section-card-title accesos-table__section-title">
+            {esDocente ? 'Docentes con acceso' : 'Estudiantes con acceso'}
+          </h2>
+          <div className="accesos-table__section-summary">
             <p className="bm-section-card-description mb-0">
               {usuarios.length} {tipoUsuario} · {activos} activos · {inactivos} inactivos
             </p>
+            <CButton type="button" color="secondary" variant="outline" onClick={onVolver}>
+              Volver
+            </CButton>
           </div>
-          <CButton type="button" color="secondary" variant="outline" onClick={onVolver}>
-            Volver
-          </CButton>
         </div>
       }
     >

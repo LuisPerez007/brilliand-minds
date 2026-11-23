@@ -1,5 +1,19 @@
 const rolesAcceso = [
   {
+    id: 'super-administrador',
+    nombre: 'Super administrador',
+    insignia: { texto: 'Control total', tipo: 'warning' },
+    descripcion:
+      'Único rol que gestiona a los demás administradores, además de todo lo que hace un administrador.',
+    puede: [
+      'Gestión de administradores',
+      'Dar de baja y activar administradores',
+      'Todo lo que puede el administrador',
+    ],
+    noPuede: ['Ser dado de baja'],
+    gestionable: false,
+  },
+  {
     id: 'administrador',
     nombre: 'Administrador',
     insignia: { texto: 'Acceso completo', tipo: 'primary' },
@@ -16,7 +30,7 @@ const rolesAcceso = [
       'Control de pagos',
       'Gestión de accesos',
     ],
-    noPuede: [],
+    noPuede: ['Gestión de administradores'],
     gestionable: false,
   },
   {
