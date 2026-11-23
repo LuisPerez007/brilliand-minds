@@ -304,14 +304,14 @@ html[data-coreui-theme='dark'] .table-tutor__empty-results {
   }
 }
 
-html[data-coreui-theme='dark'] .table-profesor__wrapper .form-select {
+html[data-coreui-theme='dark'] select[aria-label^='Registros por'] {
   color-scheme: dark;
   background-color: #1d1e2b;
   border-color: rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.9);
 }
 
-html[data-coreui-theme='dark'] .table-profesor__wrapper .form-select option {
+html[data-coreui-theme='dark'] select[aria-label^='Registros por'] option {
   background-color: #1d1e2b;
   color: rgba(255, 255, 255, 0.9);
 }
