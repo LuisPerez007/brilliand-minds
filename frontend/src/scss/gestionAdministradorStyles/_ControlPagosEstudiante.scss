@@ -198,3 +198,15 @@ html[data-coreui-theme='dark'] .pagos-table__empty {
     font-size: 0.8rem;
   }
 }
+
+html[data-coreui-theme='dark'] .table-profesor__wrapper .form-select {
+  color-scheme: dark;
+  background-color: #1d1e2b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+html[data-coreui-theme='dark'] .table-profesor__wrapper .form-select option {
+  background-color: #1d1e2b;
+  color: rgba(255, 255, 255, 0.9);
+}

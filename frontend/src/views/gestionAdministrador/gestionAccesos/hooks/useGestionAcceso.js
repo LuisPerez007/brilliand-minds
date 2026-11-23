@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { deleteProfesor, getProfesor } from '../../../../services/profesorService'
 import { deleteEstudiantes, getEstudiantes } from '../../../../services/estudiantesService'
 import { useHabilitarUsuario } from '../../../../hooks/useHabilitarUsuario'
+import {
+  activarAdministrador,
+  darBajaAdministrador,
+  obtenerAdministradores,
+  verificarEsSuper,
+} from '../../../../services/gestionAdministrador/superAdministrador'
 
 const normalizarEstado = (estado) =>
   String(estado || '')
@@ -12,6 +18,8 @@ const normalizarEstado = (estado) =>
 export const useGestionAcceso = () => {
   const [profesores, setProfesores] = useState([])
   const [estudiantes, setEstudiantes] = useState([])
+  const [administradores, setAdministradores] = useState([])
+  const [esSuper, setEsSuper] = useState(false)
   const [cargando, setCargando] = useState(true)
   const [usuarioParaBaja, setUsuarioParaBaja] = useState(null)
   const [accionEnProceso, setAccionEnProceso] = useState(null)
@@ -27,21 +35,33 @@ export const useGestionAcceso = () => {
     return respuesta?.data?.datos ?? respuesta?.data ?? []
   }, [])
 
+  // Solo el super administrador puede pedir la lista de administradores
+  // (si un administrador normal la pidiera, el backend respondería 403)
+  const cargarTodo = useCallback(async () => {
+    const [listaProfesores, listaEstudiantes, soySuper] = await Promise.all([
+      cargarProfesores(),
+      cargarEstudiantes(),
+      verificarEsSuper().catch(() => false),
+    ])
+    const listaAdministradores = soySuper ? await obtenerAdministradores() : []
+    return { listaProfesores, listaEstudiantes, listaAdministradores, soySuper }
+  }, [cargarProfesores, cargarEstudiantes])
+
   const recargar = useCallback(async () => {
     setCargando(true)
     try {
-      const [listaProfesores, listaEstudiantes] = await Promise.all([
-        cargarProfesores(),
-        cargarEstudiantes(),
-      ])
+      const { listaProfesores, listaEstudiantes, listaAdministradores, soySuper } =
+        await cargarTodo()
       setProfesores(listaProfesores)
       setEstudiantes(listaEstudiantes)
+      setAdministradores(listaAdministradores)
+      setEsSuper(soySuper === true)
     } catch (error) {
       console.error('Error al cargar usuarios con acceso', error)
     } finally {
       setCargando(false)
     }
-  }, [cargarProfesores, cargarEstudiantes])
+  }, [cargarTodo])
 
   useEffect(() => {
     let componenteActivo = true
@@ -49,13 +69,13 @@ export const useGestionAcceso = () => {
     const cargarDatos = async () => {
       setCargando(true)
       try {
-        const [listaProfesores, listaEstudiantes] = await Promise.all([
-          cargarProfesores(),
-          cargarEstudiantes(),
-        ])
+        const { listaProfesores, listaEstudiantes, listaAdministradores, soySuper } =
+          await cargarTodo()
         if (componenteActivo) {
           setProfesores(listaProfesores)
           setEstudiantes(listaEstudiantes)
+          setAdministradores(listaAdministradores)
+          setEsSuper(soySuper === true)
         }
       } catch (error) {
         if (componenteActivo) console.error('Error al cargar usuarios con acceso', error)
@@ -68,7 +88,7 @@ export const useGestionAcceso = () => {
     return () => {
       componenteActivo = false
     }
-  }, [cargarProfesores, cargarEstudiantes])
+  }, [cargarTodo])
 
   const conteos = useMemo(() => {
     const contar = (usuarios) =>
@@ -83,8 +103,9 @@ export const useGestionAcceso = () => {
     return {
       docente: contar(profesores),
       estudiante: contar(estudiantes),
+      administrador: contar(administradores),
     }
-  }, [profesores, estudiantes])
+  }, [profesores, estudiantes, administradores])
 
   const solicitarBaja = (usuario, rol) => {
     setUsuarioParaBaja({ usuario, rol })
@@ -98,6 +119,8 @@ export const useGestionAcceso = () => {
     try {
       if (usuarioParaBaja.rol === 'docente') {
         await deleteProfesor(usuarioParaBaja.usuario.id_profesor)
+      } else if (usuarioParaBaja.rol === 'administrador') {
+        await darBajaAdministrador(usuarioParaBaja.usuario.id_administrador)
       } else {
         await deleteEstudiantes(usuarioParaBaja.usuario.id_estudiante)
       }
@@ -110,12 +133,19 @@ export const useGestionAcceso = () => {
     }
   }
 
-  const habilitarUsuario = async (idCuenta) => {
-    if (!idCuenta || accionEnProceso) return
+  // id: id_cuenta para docentes y estudiantes, id_administrador para administradores
+  const habilitarUsuario = async (id, rol) => {
+    if (!id || accionEnProceso) return
     setAccionEnProceso('habilitar')
     try {
-      await ejecutarHabilitarUsuario(idCuenta)
+      if (rol === 'administrador') {
+        await activarAdministrador(id)
+      } else {
+        await ejecutarHabilitarUsuario(id)
+      }
       await recargar()
+    } catch (error) {
+      console.error('Error al habilitar al usuario', error)
     } finally {
       setAccionEnProceso(null)
     }
@@ -124,6 +154,8 @@ export const useGestionAcceso = () => {
   return {
     profesores,
     estudiantes,
+    administradores,
+    esSuper,
     cargando,
     conteos,
     usuarioParaBaja,

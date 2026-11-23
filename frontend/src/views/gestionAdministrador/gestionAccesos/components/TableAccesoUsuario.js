@@ -2,6 +2,7 @@ import { useState } from 'react'
 import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
 import {
+  CBadge,
   CButton,
   CFormInput,
   CFormSelect,
@@ -41,6 +42,7 @@ const TableAccesoUsuario = ({
   onVolver,
 }) => {
   const esDocente = rol === 'docente'
+  const esAdministrador = rol === 'administrador'
   const [filtroAbierto, setFiltroAbierto] = useState(null)
   const [filtros, setFiltros] = useState({
     nombre: '',
@@ -56,6 +58,12 @@ const TableAccesoUsuario = ({
 
   const obtenerNombreCompleto = (usuario) =>
     [usuario.nombre, usuario.a_paterno, usuario.a_materno].filter(Boolean).join(' ')
+
+  const obtenerIdFila = (usuario) => {
+    if (esDocente) return usuario.id_profesor
+    if (esAdministrador) return usuario.id_administrador
+    return usuario.id_estudiante
+  }
 
   const actualizarFiltro = (campo, valor) => {
     setFiltros((actuales) => ({ ...actuales, [campo]: valor }))
@@ -111,7 +119,17 @@ const TableAccesoUsuario = ({
   const inactivos = usuarios.filter(
     (usuario) => normalizarTexto(usuario.estado) === 'inactivo',
   ).length
-  const tipoUsuario = esDocente ? 'docentes' : 'estudiantes'
+
+  let tipoUsuario = 'estudiantes'
+  let tituloTabla = 'Estudiantes con acceso'
+  if (esDocente) {
+    tipoUsuario = 'docentes'
+    tituloTabla = 'Docentes con acceso'
+  } else if (esAdministrador) {
+    tipoUsuario = 'administradores'
+    tituloTabla = 'Administradores con acceso'
+  }
+  const totalColumnas = esAdministrador ? 8 : 9
 
   const renderEncabezado = (titulo, campo, tipo = 'text') => (
     <CTableHeaderCell scope="col" className="accesos-table__head">
@@ -162,9 +180,7 @@ const TableAccesoUsuario = ({
     <SectionCard
       actions={
         <div className="accesos-table__section-header">
-          <h2 className="bm-section-card-title accesos-table__section-title">
-            {esDocente ? 'Docentes con acceso' : 'Estudiantes con acceso'}
-          </h2>
+          <h2 className="bm-section-card-title accesos-table__section-title">{tituloTabla}</h2>
           <div className="accesos-table__section-summary">
             <p className="bm-section-card-description mb-0">
               {usuarios.length} {tipoUsuario} · {activos} activos · {inactivos} inactivos
@@ -191,11 +207,12 @@ const TableAccesoUsuario = ({
                 <CTableHeaderCell scope="col" className="accesos-table__head">
                   Nro
                 </CTableHeaderCell>
-                {renderEncabezado(esDocente ? 'Nombre completo' : 'Nombre completo', 'nombre')}
+                {renderEncabezado('Nombre completo', 'nombre')}
                 {renderEncabezado('CI', 'ci')}
                 {renderEncabezado('Teléfono', 'telefono')}
                 {renderEncabezado('Email', 'email')}
-                {renderEncabezado(esDocente ? 'Especialidad' : 'Colegio', 'especialidadColegio')}
+                {!esAdministrador &&
+                  renderEncabezado(esDocente ? 'Especialidad' : 'Colegio', 'especialidadColegio')}
                 {renderEncabezado('Registro', 'registro', 'text')}
                 {renderEncabezado('Estado', 'estado', 'select')}
                 <CTableHeaderCell scope="col" className="accesos-table__head text-end">
@@ -206,32 +223,36 @@ const TableAccesoUsuario = ({
             <CTableBody>
               {usuariosFiltradosFinal.length === 0 ? (
                 <CTableRow>
-                  <CTableDataCell colSpan={9} className="accesos-table__empty-results">
+                  <CTableDataCell colSpan={totalColumnas} className="accesos-table__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
                 usuariosPagina.map((usuario, index) => (
-                  <CTableRow
-                    key={esDocente ? usuario.id_profesor : usuario.id_estudiante}
-                    className="accesos-table__row"
-                  >
+                  <CTableRow key={obtenerIdFila(usuario)} className="accesos-table__row">
                     <CTableDataCell className="accesos-table__cell text-body-secondary">
                       #{indiceInicial + index + 1}
                     </CTableDataCell>
                     <CTableDataCell className="accesos-table__cell">
                       <strong>{obtenerNombreCompleto(usuario)}</strong>
+                      {esAdministrador && usuario.es_super && (
+                        <CBadge color="warning" className="ms-2">
+                          Super
+                        </CBadge>
+                      )}
                     </CTableDataCell>
                     <CTableDataCell className="accesos-table__cell">{usuario.ci}</CTableDataCell>
                     <CTableDataCell className="accesos-table__cell">
-                      {usuario.telefono}
+                      {usuario.telefono || 'Sin teléfono'}
                     </CTableDataCell>
                     <CTableDataCell className="accesos-table__cell">
                       {usuario.email || 'Sin email'}
                     </CTableDataCell>
-                    <CTableDataCell className="accesos-table__cell">
-                      {(esDocente ? usuario.especialidad : usuario.colegio) || 'Sin dato'}
-                    </CTableDataCell>
+                    {!esAdministrador && (
+                      <CTableDataCell className="accesos-table__cell">
+                        {(esDocente ? usuario.especialidad : usuario.colegio) || 'Sin dato'}
+                      </CTableDataCell>
+                    )}
                     <CTableDataCell className="accesos-table__cell">
                       {usuario.fecha_registro
                         ? new Date(usuario.fecha_registro).toLocaleDateString()
@@ -243,7 +264,10 @@ const TableAccesoUsuario = ({
                       </StatusBadge>
                     </CTableDataCell>
                     <CTableDataCell className="accesos-table__cell text-end">
-                      {normalizarTexto(usuario.estado) === 'activo' ? (
+                      {esAdministrador && usuario.es_super ? (
+                        // El super administrador no se puede dar de baja
+                        <span className="text-body-secondary">—</span>
+                      ) : normalizarTexto(usuario.estado) === 'activo' ? (
                         <CButton
                           type="button"
                           color="danger"
@@ -259,7 +283,12 @@ const TableAccesoUsuario = ({
                           type="button"
                           color="success"
                           variant="outline"
-                          onClick={() => onHabilitar(usuario.id_cuenta)}
+                          onClick={() =>
+                            onHabilitar(
+                              esAdministrador ? usuario.id_administrador : usuario.id_cuenta,
+                              rol,
+                            )
+                          }
                           className="accesos-table__action"
                           disabled={Boolean(accionEnProceso)}
                         >

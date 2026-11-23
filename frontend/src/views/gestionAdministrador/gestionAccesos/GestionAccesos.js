@@ -7,16 +7,32 @@ import { useGestionAcceso } from './hooks/useGestionAcceso'
 const GestionAccesos = () => {
   const [rolSeleccionado, setRolSeleccionado] = useState(null)
   const gestion = useGestionAcceso()
+  const tablaRef = useRef(null)
 
   const gestionarRol = (idRol) => {
-    if (idRol === 'docente' || idRol === 'estudiante') {
+    const permitido =
+      idRol === 'docente' ||
+      idRol === 'estudiante' ||
+      (idRol === 'administrador' && gestion.esSuper)
+
+    if (permitido) {
       setRolSeleccionado(idRol)
       tablaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 
-  const usuarios = rolSeleccionado === 'docente' ? gestion.profesores : gestion.estudiantes
-  const tablaRef = useRef(null)
+  const usuariosPorRol = {
+    docente: gestion.profesores,
+    estudiante: gestion.estudiantes,
+    administrador: gestion.administradores,
+  }
+  const usuarios = usuariosPorRol[rolSeleccionado] ?? []
+
+  const conteosPorRol = {
+    docente: gestion.conteos.docente,
+    estudiante: gestion.conteos.estudiante,
+    administrador: gestion.conteos.administrador,
+  }
 
   useEffect(() => {
     if (rolSeleccionado && tablaRef.current) {
@@ -34,26 +50,27 @@ const GestionAccesos = () => {
       </header>
 
       <section className="accesos-page__cards" aria-label="Roles del sistema">
-        {rolesAcceso.map((rol) => (
-          <CardRolAcceso
-            key={rol.id}
-            rol={rol}
-            conteo={
-              rol.id === 'docente'
-                ? gestion.conteos.docente
-                : rol.id === 'estudiante'
-                  ? gestion.conteos.estudiante
-                  : undefined
-            }
-            seleccionado={rolSeleccionado === rol.id}
-            onGestionar={gestionarRol}
-          />
-        ))}
+        {rolesAcceso.map((rol) => {
+          // "Gestionar usuarios" del Administrador solo lo ve el super administrador
+          const rolTarjeta =
+            rol.id === 'administrador' ? { ...rol, gestionable: gestion.esSuper } : rol
+
+          return (
+            <CardRolAcceso
+              key={rol.id}
+              rol={rolTarjeta}
+              conteo={conteosPorRol[rol.id]}
+              seleccionado={rolSeleccionado === rol.id}
+              onGestionar={gestionarRol}
+            />
+          )
+        })}
       </section>
 
       {rolSeleccionado && (
         <section ref={tablaRef} className="accesos-page__table">
           <TableAccesoUsuario
+            key={rolSeleccionado}
             rol={rolSeleccionado}
             usuarios={usuarios}
             cargando={gestion.cargando}
