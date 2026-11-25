@@ -61,7 +61,7 @@ export const useAdministradores = () => {
     setFeedback({ message, color })
     temporizadorFeedback.current = setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
 
   useEffect(() => () => clearTimeout(temporizadorFeedback.current), [])
@@ -212,7 +212,9 @@ export const useAdministradores = () => {
       const respuesta = await registrarAdministrador(armarDatos())
       setFormulario(valoresIniciales)
       mostrarFeedback(
-        `${respuesta.message}\n\nUsuario: ${respuesta.Usuario}\nContraseña: ${respuesta.Contraceña}`,
+        respuesta.reutilizado
+          ? `${respuesta.message}\n\nUsuario: ${respuesta.Usuario}\nMantiene su misma contraseña de siempre.`
+          : `${respuesta.message}\n\nUsuario: ${respuesta.Usuario}\nContraseña: ${respuesta.Contraceña}`,
         'success',
       )
       await cargarAdministradores()

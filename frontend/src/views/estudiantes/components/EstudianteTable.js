@@ -353,7 +353,8 @@ const EstudianteTable = ({
     } catch (error) {
       console.error('Error al registrar el pago de la deuda', error)
       setErrorPagoInscripcion(
-        error.message ||
+        error.response?.data?.message ||
+          error.message ||
           'No se pudo registrar el pago. Verifique la operación e inténtelo nuevamente.',
       )
       setMostrarResumenDeuda(false)
@@ -379,9 +380,7 @@ const EstudianteTable = ({
       }
     } else {
       setMostrarConfirmacionPago(false)
-      setErrorPagoInscripcion(
-        'No se pudo registrar la inscripción. Verifique la respuesta del servidor e inténtelo nuevamente.',
-      )
+      setErrorPagoInscripcion('')
     }
   }
 
@@ -456,7 +455,8 @@ const EstudianteTable = ({
     } catch (error) {
       console.error('Error al registrar el pago de la inscripción', error)
       setErrorPagoInscripcion(
-        error.message ||
+        error.response?.data?.message ||
+          error.message ||
           'No se pudo registrar el pago. Verifique la operación e inténtelo nuevamente.',
       )
     } finally {
@@ -623,7 +623,7 @@ const EstudianteTable = ({
                               color="danger"
                               variant="outline"
                               onClick={() => {
-                                ejecutarHabilitarUsuario(est.id_cuenta)
+                                ejecutarHabilitarUsuario(est.id_cuenta, 'estudiante')
                                 cargarEstudiantes()
                               }}
                               className="estudiante-table__action"

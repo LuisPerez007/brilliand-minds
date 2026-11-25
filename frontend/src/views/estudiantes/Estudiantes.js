@@ -18,6 +18,7 @@ import { usePadreTutor } from '../padreTutor/hooks/usePadreTutor'
 import PreinscripcionTable from '../preinscripciones/components/PreinscripcionTable'
 import { usePreinscripciones } from '../preinscripciones/hooks/usePreinscripciones'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
+import { FeedbackAlert } from '../../components'
 
 const Estudiantes = () => {
   const feedbackRef = useRef(null)
@@ -213,16 +214,11 @@ const Estudiantes = () => {
 
   return (
     <div className="estudiantes-page__container">
-      {(feedback || feedback1) && !modalRegistroVisible && (
-        <div ref={feedbackRef}>
-          <CAlert
-            color={feedback?.color || feedback1?.color}
-            dismissible
-            onClose={feedback ? limpiarFeedback : () => {}}
-          >
-            {feedback?.message || feedback1?.message}
-          </CAlert>
-        </div>
+      {!modalRegistroVisible && (
+        <FeedbackAlert
+          feedback={feedback || feedback1}
+          onClose={feedback ? limpiarFeedback : () => {}}
+        />
       )}
 
       {mostrarPreinscripciones ? (

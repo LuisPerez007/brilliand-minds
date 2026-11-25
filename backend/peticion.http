@@ -701,8 +701,8 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-    "email": "loayza@gmail.com",
-    "password": "9898989"
+    "email": "serafino@gmail.com",
+    "password": "777777"
 }
 
 ### Docente: mis estudiantes
@@ -730,3 +730,56 @@ Authorization: Bearer {{tokenSuper}}
 ###
 GET http://localhost:5000/admin/inscripciones/mostrar-recibos?vista=detalle&grupo=id:15&page=1&limit=10
 Authorization: Bearer {{tokenSuper}}
+
+
+### ============ PRUEBA MULTI-ROL (serafino, id_usuarios 3) ============
+
+### 1) Login como ADMIN (copia el "token" de la respuesta y pégalo en @token)
+POST http://localhost:5000/login
+Content-Type: application/json
+
+{
+  "email": "serafino@gmail.com",
+  "password": "777777"
+}
+
+### 2) Pega aquí el token del paso 1
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbmlzdHJhZG9yQGdtYWlsLmNvbSIsInJvbGUiOiJhZG1pbmlzdHJhZG9yIiwicm9sZXMiOlsiYWRtaW5pc3RyYWRvciJdLCJpYXQiOjE3OTU2MzMyOTksImV4cCI6MTc5NTYzMzg5OX0.mD4amw0ZVQMz_bALrRIaH4lJ4eyA29oLmo4zJpgOIY8
+
+### 3) Registrar a serafino como PROFESOR (ya es estudiante) -> debe dar reutilizado: true
+POST http://localhost:5000/admin/profesor
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Serafino",
+  "apellidoPaterno": "Prueba",
+  "apellidoMaterno": "Prueba",
+  "ci": "777777",
+  "telefono": "70000000",
+  "email": "serafino@gmail.com",
+  "especialidad": "Matemáticas"
+}
+
+### 4) Error esperado: mismo email con OTRO CI -> usuario_de_otra_persona
+POST http://localhost:5000/admin/profesor
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Otro",
+  "apellidoPaterno": "Distinto",
+  "ci": "999999",
+  "telefono": "70000001",
+  "email": "serafino@gmail.com",
+  "especialidad": "Física"
+}
+
+### 5) Login de serafino (CI 777777 es su contraseña) -> el token debe traer roles ["profesor","estudiante"]
+POST http://localhost:5000/login
+Content-Type: application/json
+
+{
+  "email": "serafino@gmail.com",
+  "password": "777777"
+}

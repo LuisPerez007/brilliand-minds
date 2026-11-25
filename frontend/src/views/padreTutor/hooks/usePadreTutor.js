@@ -48,7 +48,7 @@ export const usePadreTutor = ({ paginado = false } = {}) => {
 
   const mostrarFeedback = (message, color = 'success') => {
     setFeedback({ message, color })
-    setTimeout(() => setFeedback(null), 4000)
+    setTimeout(() => setFeedback(null), 7000)
   }
 
   const cargarPadresTutores = useCallback(async () => {

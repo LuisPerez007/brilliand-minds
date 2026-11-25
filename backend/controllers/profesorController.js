@@ -1,6 +1,6 @@
 import dataBase from '../db/dataBase.js'
 import bcrypt from 'bcryptjs'
-import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
+import { resolverUsuarioParaRol } from '../models/modelsUsuarios/crearUsuario.js'
 import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const getProfesor = async (req, res) => {
@@ -21,21 +21,21 @@ export const getProfesor = async (req, res) => {
     if (email?.trim()) agregar('pro.email ILIKE ?', `%${email.trim()}%`)
     if (especialidad?.trim()) agregar('pro.especialidad ILIKE ?', `%${especialidad.trim()}%`)
     if (registro?.trim()) agregar('pro.fecha_registro::date = ?::date', registro.trim())
-    if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+    if (estado?.trim()) agregar('ur.estado = ?', estado.trim())
 
     const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
 
     const totalResult = await dataBase.query(`
       SELECT COUNT(*)
-      FROM profesor pro
-      JOIN usuarios usu ON usu.id_usuarios = pro.id_usuario
+            FROM profesor pro
+      JOIN usuario_roles ur ON ur.id_usuario = pro.id_usuario AND ur.role = 'profesor'
       ${where}`, valores)
     const total = parseInt(totalResult.rows[0].count, 10)
 
     const dataResult = await dataBase.query(`
-      SELECT pro.*, usu.estado, usu.id_usuarios AS id_cuenta
+      SELECT pro.*, ur.estado, pro.id_usuario AS id_cuenta
       FROM profesor pro
-      JOIN usuarios usu ON usu.id_usuarios = pro.id_usuario
+      JOIN usuario_roles ur ON ur.id_usuario = pro.id_usuario AND ur.role = 'profesor'
       ${where}
       ORDER BY pro.fecha_registro DESC, pro.id_profesor DESC
       LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
@@ -53,10 +53,12 @@ export const postProfesor = async (req, res) => {
   try {
     const { nombre, apellidoPaterno, apellidoMaterno, ci, telefono, email, especialidad } = req.body
     const emailFinal = (email && email.trim() !== '') ? email.trim() : null
+
     const datos = {
       usuario: emailFinal || (telefono ? String(telefono).trim() : null),
       password: ci,
-      role: 'profesor'
+      role: 'profesor',
+      ci
     }
 
     if (!datos.usuario) {
@@ -67,19 +69,6 @@ export const postProfesor = async (req, res) => {
     }
 
     await client.query('BEGIN')
-
-    const usuarioExistente = await client.query(
-      'SELECT 1 FROM usuarios WHERE email = $1 LIMIT 1',
-      [datos.usuario]
-    )
-    if (usuarioExistente.rowCount > 0) {
-      const tipoUsuario = emailFinal ? 'correo electrónico' : 'número de teléfono'
-      await client.query('ROLLBACK')
-      return res.status(400).json({
-        error: 'usuario_duplicado',
-        message: `Ya existe un usuario registrado con ese ${tipoUsuario}.`
-      })
-    }
 
     const ciExistente = await client.query(
       'SELECT 1 FROM profesor WHERE ci = $1 LIMIT 1',
@@ -107,7 +96,7 @@ export const postProfesor = async (req, res) => {
       }
     }
 
-    const idUsuario = await postUsuario(datos, client)
+    const { idUsuario, reutilizado } = await resolverUsuarioParaRol(datos, client)
 
     console.log(req.body, 'aqui mostarndo frontend')
     const result = await client.query(
@@ -119,13 +108,19 @@ export const postProfesor = async (req, res) => {
     await client.query('COMMIT')
     console.log(result.rows)
     res.status(201).json({
-      message: 'Profesor creado con éxito',
+      message: reutilizado
+        ? 'Este usuario ya existía: se le agregó el rol de profesor con su misma cuenta'
+        : 'Profesor creado con éxito',
+      reutilizado,
       Usuario: datos.usuario,
-      Contraceña: ci
+      Contraceña: reutilizado ? null : ci
     })
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     console.error(error)
+    if (error.esNegocio) {
+      return res.status(400).json({ error: error.codigo, message: error.message })
+    }
     if (error.code === '23505') {
       return res.status(400).json({
         error: 'registro_duplicado',
@@ -278,9 +273,9 @@ export const deleteProfesor = async (req, res) => {
     const idUsuario = profesor.rows[0].id_usuario
     if (idUsuario) {
       await client.query(
-        `UPDATE usuarios
+        `UPDATE usuario_roles
          SET estado = 'Inactivo'
-         WHERE id_usuarios = $1`,
+         WHERE id_usuario = $1 AND role = 'profesor'`,
         [idUsuario]
       )
     }

@@ -13,7 +13,7 @@ export const usePreinscripciones = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
   const [cargando, setCargando] = useState(true)
   const [preinscripciones, setPreinscripciones] = useState([])

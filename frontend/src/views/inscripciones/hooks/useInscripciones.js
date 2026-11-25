@@ -18,7 +18,7 @@ export const useInscripciones = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
   const [inscripciones, setInscripciones] = useState([])
 

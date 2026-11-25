@@ -8,13 +8,13 @@ export const useHabilitarUsuario = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
 
-  const ejecutarHabilitarUsuario = async (idUsuario) => {
+  const ejecutarHabilitarUsuario = async (idUsuario, role) => {
     try {
       console.log(`id-cuenta::: ${idUsuario}`)
-      const informe = await putHabilitarUsuario(idUsuario)
+      const informe = await putHabilitarUsuario(idUsuario, role)
       const mensajeExito = informe?.data?.message || 'Habilitado correctamente'
       mostrarFeedback(mensajeExito, 'success')
     } catch (error) {

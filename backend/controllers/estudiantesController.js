@@ -1,6 +1,6 @@
 import dataBase from '../db/dataBase.js'
 import bcrypt from 'bcryptjs'
-import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
+import { resolverUsuarioParaRol } from '../models/modelsUsuarios/crearUsuario.js'
 import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const getEstudiantes = async (req, res) => {
@@ -21,21 +21,21 @@ export const getEstudiantes = async (req, res) => {
     if (telefono?.trim()) agregar('est.telefono::text ILIKE ?', `%${telefono.trim()}%`)
     if (email?.trim()) agregar('est.email ILIKE ?', `%${email.trim()}%`)
     if (registro?.trim()) agregar('est.fecha_registro::date = ?::date', registro.trim())
-    if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+    if (estado?.trim()) agregar('ur.estado = ?', estado.trim())
 
     const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
 
     const totalResult = await dataBase.query(`
       SELECT COUNT(*)
       FROM estudiante est
-      JOIN usuarios usu ON usu.id_usuarios = est.id_usuario
+      JOIN usuario_roles ur ON ur.id_usuario = est.id_usuario AND ur.role = 'estudiante'
       ${where}`, valores)
     const total = parseInt(totalResult.rows[0].count, 10)
 
     const dataResult = await dataBase.query(`
-      SELECT est.*, usu.estado, usu.id_usuarios AS id_cuenta
+      SELECT est.*, ur.estado, est.id_usuario AS id_cuenta
       FROM estudiante est
-      JOIN usuarios usu ON usu.id_usuarios = est.id_usuario
+      JOIN usuario_roles ur ON ur.id_usuario = est.id_usuario AND ur.role = 'estudiante'
       ${where}
       ORDER BY est.fecha_registro DESC, est.id_estudiante DESC
       LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
@@ -57,22 +57,11 @@ export const postEstudiante = async (req, res) => {
     const datos = {
       usuario: emailFinal || telefono,
       password: ci,
-      role: 'estudiante'
+      role: 'estudiante',
+      ci
     }
-    await client.query('BEGIN')
 
-    const usuarioExistente = await client.query(
-      'SELECT 1 FROM usuarios WHERE email = $1 LIMIT 1',
-      [datos.usuario]
-    )
-    if (usuarioExistente.rowCount > 0) {
-      const tipoUsuario = email ? 'correo electrónico' : 'número de teléfono'
-      await client.query('ROLLBACK')
-      return res.status(400).json({
-        error: 'usuario_duplicado',
-        message: `Ya existe un usuario registrado con ese ${tipoUsuario}.`
-      })
-    }
+    await client.query('BEGIN')
 
     const ciExistente = await client.query(
       'SELECT 1 FROM estudiante WHERE ci = $1 LIMIT 1',
@@ -100,7 +89,7 @@ export const postEstudiante = async (req, res) => {
       }
     }
 
-    const idUsuario = await postUsuario(datos, client)
+    const { idUsuario, reutilizado } = await resolverUsuarioParaRol(datos, client)
     console.log(`id usuario: ${idUsuario}`)
     const result = await client.query(
     `INSERT INTO estudiante 
@@ -111,13 +100,19 @@ export const postEstudiante = async (req, res) => {
     await client.query('COMMIT')
     console.log(result.rows, 'llego aqui y debe motrar los datos insertados')
     return res.status(201).json({
-      message: 'Estudiante creado con éxito',
+      message: reutilizado
+        ? 'Este usuario ya existía: se le agregó el rol de estudiante con su misma cuenta'
+        : 'Estudiante creado con éxito',
+      reutilizado,
       Usuario: datos.usuario,
-      Contraceña: ci
+      Contraceña: reutilizado ? null : ci
     })
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     console.log(error)
+    if (error.esNegocio) {
+      return res.status(400).json({ error: error.codigo, message: error.message })
+    }
     if (error.code === '23505') {
       const mensajesDuplicado = {
         usuarios_email_key: 'Ya existe un usuario registrado con ese correo o número de teléfono.',
@@ -282,9 +277,9 @@ export const deleteEstudiante = async (req, res) => {
 
     if (idUsuario) {
       await client.query(
-        `UPDATE usuarios
+        `UPDATE usuario_roles
          SET estado = 'Inactivo'
-         WHERE id_usuarios = $1`,
+         WHERE id_usuario = $1 AND role = 'estudiante'`,
         [idUsuario]
       )
     }

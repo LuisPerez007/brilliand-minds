@@ -21,7 +21,7 @@ export const useEstudiantes = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
   const [estudianteParaEliminar, setEstudianteParaEliminar] = useState(null)
 
@@ -265,8 +265,11 @@ export const useEstudiantes = () => {
       }
 
       const respuesta = await postEstudiantes(data)
+      const d = respuesta.data
       mostrarFeedback(
-        `${respuesta.data.message}\n\nUsuario: ${respuesta.data.Usuario}\nContraseña: ${respuesta.data.Contraceña}`,
+        d.reutilizado
+          ? `${d.message}\n\nUsuario: ${d.Usuario}\nMantiene su misma contraseña de siempre.`
+          : `${d.message}\n\nUsuario: ${d.Usuario}\nContraseña: ${d.Contraceña}`,
         'success',
       )
       await cargarEstudiantes()
@@ -361,7 +364,7 @@ export const useEstudiantes = () => {
       return true
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al actualizar estudiante', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al actualizar estudiante', 'danger')
       return false
     } finally {
       setAccionEnProceso(null)

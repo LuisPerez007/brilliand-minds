@@ -1,13 +1,23 @@
 import dotenv from 'dotenv'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { habilitarUsuario, loginUsuario } from '../models/modelsUsuarios/loginUsuario.js'
+import {
+  habilitarUsuario,
+  loginUsuario,
+  obtenerCuentaPorId,
+  obtenerRolesActivos
+} from '../models/modelsUsuarios/loginUsuario.js'
 
 dotenv.config({ path: './.env' })
 
-const crearAccessToken = (usuario) => {
+const PRIORIDAD_ROLES = ['administrador', 'profesor', 'estudiante']
+
+const elegirRolPorDefecto = (roles) =>
+  PRIORIDAD_ROLES.find((rol) => roles.includes(rol)) ?? roles[0]
+
+const crearAccessToken = (usuario, roles, role) => {
   return jwt.sign(
-    { id: usuario.id_usuarios, email: usuario.email, role: usuario.role },
+    { id: usuario.id_usuarios, email: usuario.email, role, roles },
     process.env.JWT_SECRET,
     {
       expiresIn: '10m'
@@ -15,9 +25,9 @@ const crearAccessToken = (usuario) => {
   )
 }
 
-const crearRefreshToken = (usuario) => {
+const crearRefreshToken = (usuario, role) => {
   return jwt.sign(
-    { id: usuario.id_usuarios, email: usuario.email, role: usuario.role, type: 'refresh' },
+    { id: usuario.id_usuarios, email: usuario.email, role, type: 'refresh' },
     process.env.JWT_SECRET,
     {
       expiresIn: '7d'
@@ -50,7 +60,7 @@ const leerCookie = (req, nombre) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body
+    const { email, password, role: rolSolicitado } = req.body
     const result = await loginUsuario(email)
 
     if (!result.rows.length) {
@@ -64,13 +74,22 @@ export const login = async (req, res) => {
       return res.status(400).json({ message: 'Usuario o contraseña incorrecta' })
     }
 
+    const mensajeInactivo = 'Tu cuenta se encuentra inactiva. Por favor, contacta al administrador.'
+
     if (usuario.estado !== 'Activo') {
-      return res.status(403).json({ message: 'Tu cuenta se encuentra inactiva. Por favor, contacta al administrador.' }
-      )
+      return res.status(403).json({ message: mensajeInactivo })
     }
 
-    const token = crearAccessToken(usuario)
-    const refreshToken = crearRefreshToken(usuario)
+    const roles = await obtenerRolesActivos(usuario.id_usuarios)
+
+    if (!roles.length) {
+      return res.status(403).json({ message: mensajeInactivo })
+    }
+
+    const role = roles.includes(rolSolicitado) ? rolSolicitado : elegirRolPorDefecto(roles)
+
+    const token = crearAccessToken(usuario, roles, role)
+    const refreshToken = crearRefreshToken(usuario, role)
 
     guardarRefreshTokenEnCookie(res, refreshToken)
 
@@ -81,7 +100,7 @@ export const login = async (req, res) => {
   }
 }
 
-export const refreshToken = (req, res) => {
+export const refreshToken = async (req, res) => {
   try {
     const tokenCookie = leerCookie(req, 'refreshToken')
 
@@ -95,14 +114,23 @@ export const refreshToken = (req, res) => {
       return res.status(401).json({ message: 'Refresh token inválido' })
     }
 
-    const usuario = {
-      id_usuarios: payload.id,
-      email: payload.email,
-      role: payload.role
+    // Se consulta la BD: si al usuario le quitaron un rol o lo desactivaron, se nota aqui
+    const cuenta = await obtenerCuentaPorId(payload.id)
+    if (!cuenta || cuenta.estado !== 'Activo') {
+      return res.status(401).json({ message: 'Cuenta inactiva' })
     }
 
-    const nuevoAccessToken = crearAccessToken(usuario)
-    const nuevoRefreshToken = crearRefreshToken(usuario)
+    const roles = await obtenerRolesActivos(payload.id)
+    if (!roles.length) {
+      return res.status(401).json({ message: 'Sin roles activos' })
+    }
+
+    const role = roles.includes(payload.role) ? payload.role : elegirRolPorDefecto(roles)
+
+    const usuario = { id_usuarios: cuenta.id_usuarios, email: cuenta.email }
+
+    const nuevoAccessToken = crearAccessToken(usuario, roles, role)
+    const nuevoRefreshToken = crearRefreshToken(usuario, role)
 
     guardarRefreshTokenEnCookie(res, nuevoRefreshToken)
 
@@ -112,19 +140,51 @@ export const refreshToken = (req, res) => {
   }
 }
 
+// Cambiar de rol sin volver a escribir la contraseña (requiere token valido)
+export const cambiarRol = async (req, res) => {
+  try {
+    const { role } = req.body
+
+    const cuenta = await obtenerCuentaPorId(req.user.id)
+    if (!cuenta || cuenta.estado !== 'Activo') {
+      return res.status(403).json({ message: 'Cuenta inactiva' })
+    }
+
+    const roles = await obtenerRolesActivos(req.user.id)
+
+    if (!roles.includes(role)) {
+      return res.status(403).json({ message: 'No tienes ese rol asignado o está inactivo' })
+    }
+
+    const usuario = { id_usuarios: cuenta.id_usuarios, email: cuenta.email }
+
+    guardarRefreshTokenEnCookie(res, crearRefreshToken(usuario, role))
+
+    return res.json({ token: crearAccessToken(usuario, roles, role) })
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({ message: 'Error del servidor' })
+  }
+}
+
 export const putHabilitarUsuario = async (req, res) => {
   try {
     if (!req.user || req.user.role !== 'administrador') {
       return res.status(403).json({ message: 'Acceso denegado. Solo los administradores pueden acceder a esta información.' })
     }
     const { idUsuario } = req.params
-    const informe = await habilitarUsuario(idUsuario)
+    const { role } = req.query
+    if (!['estudiante', 'profesor', 'administrador'].includes(role)) {
+      return res.status(400).json({ message: 'Debes indicar el rol a habilitar.' })
+    }
+    const informe = await habilitarUsuario(idUsuario, role)
     if (informe.rowCount === 0) {
       return res.status(200).json({ message: 'Usuario no habilitado ' })
     }
 
     return res.status(200).json({ message: 'Usuario habilitado correctamente' })
   } catch (error) {
-    return res.status(401).json({ message: 'Error interno servidor' })
+    console.error(error)
+    return res.status(500).json({ message: 'Error interno servidor' })
   }
 }

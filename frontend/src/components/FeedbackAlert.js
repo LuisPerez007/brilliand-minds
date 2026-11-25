@@ -1,20 +1,27 @@
-import { useEffect, useRef } from 'react'
 import { CAlert } from '@coreui/react'
 
+// Alerta flotante: siempre queda por encima de los modales
 const FeedbackAlert = ({ feedback, onClose }) => {
-  const alertRef = useRef(null)
-
-  useEffect(() => {
-    if (!feedback) return
-
-    alertRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [feedback])
-
   if (!feedback) return null
 
   return (
-    <div ref={alertRef}>
-      <CAlert color={feedback.color} dismissible onClose={onClose}>
+    <div
+      style={{
+        position: 'fixed',
+        top: 16,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 2000,
+        width: 'min(560px, calc(100% - 32px))',
+      }}
+    >
+      <CAlert
+        color={feedback.color}
+        dismissible
+        onClose={onClose}
+        className="shadow mb-0"
+        style={{ whiteSpace: 'pre-line' }}
+      >
         {feedback.message}
       </CAlert>
     </div>

@@ -90,11 +90,12 @@ export const deletePadreTutor = async (req, res) => {
     )
 
     await client.query(
-      `UPDATE usuarios usu
+      `UPDATE usuario_roles ur
        SET estado = $1
        FROM estudiante es
        WHERE es.id_tutor = $2
-         AND es.id_usuario = usu.id_usuarios`,
+         AND ur.id_usuario = es.id_usuario
+         AND ur.role = 'estudiante'`,
       [nuevoEstado, id]
     )
 

@@ -14,7 +14,7 @@ export const useProfesores = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
 
   const [profesorParaEliminar, setProfesorParaEliminar] = useState(null)
@@ -101,8 +101,11 @@ export const useProfesores = () => {
       }
       const respuesta = await postProfesor(data)
       setFormulario(valoresIniciales)
+      const d = respuesta.data
       mostrarFeedback(
-        `${respuesta.data.message}\n\nUsuario: ${respuesta.data.Usuario}\nContraseña: ${respuesta.data.Contraceña}`,
+        d.reutilizado
+          ? `${d.message}\n\nUsuario: ${d.Usuario}\nMantiene su misma contraseña de siempre.`
+          : `${d.message}\n\nUsuario: ${d.Usuario}\nContraseña: ${d.Contraceña}`,
         'success',
       )
       await cargarProfesor()
@@ -181,7 +184,7 @@ export const useProfesores = () => {
       return true
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al actualizar profesor', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al actualizar profesor', 'danger')
       return false
     } finally {
       setAccionEnProceso(null)
@@ -223,7 +226,7 @@ export const useProfesores = () => {
       cancelarEliminacion()
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al eliminar profesor', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al eliminar profesor', 'danger')
     } finally {
       setAccionEnProceso(null)
     }

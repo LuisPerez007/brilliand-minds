@@ -15,20 +15,20 @@ export const obtenerAdministradores = async ({ limit, offset, filtros = {} } = {
   if (telefono?.trim()) agregar('adm.telefono::text ILIKE ?', `%${telefono.trim()}%`)
   if (email?.trim()) agregar('adm.email ILIKE ?', `%${email.trim()}%`)
   if (registro?.trim()) agregar('adm.fecha_registro::date = ?::date', registro.trim())
-  if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+  if (estado?.trim()) agregar('ur.estado = ?', estado.trim())
 
   const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
 
   const totalResult = await db.query(`
     SELECT COUNT(*)
     FROM administradores adm
-    JOIN usuarios usu ON usu.id_usuarios = adm.id_usuarios
+    JOIN usuario_roles ur ON ur.id_usuario = adm.id_usuarios AND ur.role = 'administrador'
     ${where}`, valores)
 
   const dataResult = await db.query(`
-    SELECT adm.*, usu.estado, usu.id_usuarios AS id_cuenta
+    SELECT adm.*, ur.estado, adm.id_usuarios AS id_cuenta
     FROM administradores adm
-    JOIN usuarios usu ON usu.id_usuarios = adm.id_usuarios
+    JOIN usuario_roles ur ON ur.id_usuario = adm.id_usuarios AND ur.role = 'administrador'
     ${where}
     ORDER BY adm.fecha_registro DESC, adm.id_administrador DESC
     LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
@@ -67,22 +67,23 @@ export const actualizarAdministrador = async (id, data, db = dataBase) => {
 
 export const cambiarEstadoAdministrador = async (id, estado, db = dataBase) => {
   const resultado = await db.query(`
-    UPDATE usuarios
+    UPDATE usuario_roles
     SET estado = $1
-    WHERE id_usuarios = (
-      SELECT id_usuarios FROM administradores
-      WHERE id_administrador = $2
-    )
-    RETURNING id_usuarios, estado`, [estado, id])
+    WHERE role = 'administrador'
+      AND id_usuario = (
+        SELECT id_usuarios FROM administradores
+        WHERE id_administrador = $2
+      )
+    RETURNING id_usuario AS id_usuarios, estado`, [estado, id])
   return resultado
 }
 
 export const obtenerTipoEstadoAdministrador = async (id, db = dataBase) => {
   const resultado = await db.query(`
-    SELECT u.estado
-    FROM usuarios u
-    JOIN administradores a ON a.id_usuarios = u.id_usuarios
-    WHERE a.id_administrador = $1`, [id])
+    SELECT ur.estado
+    FROM usuario_roles ur
+    JOIN administradores a ON a.id_usuarios = ur.id_usuario
+    WHERE ur.role = 'administrador' AND a.id_administrador = $1`, [id])
   return resultado
 }
 

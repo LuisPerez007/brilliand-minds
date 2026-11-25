@@ -17,7 +17,7 @@ export const useControlPagosEstudiante = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
   const [listaEstudiantesNoPagados, setListaEstudiantesNoPagados] = useState([])
   const [padresTutores, setPadresTutores] = useState([])

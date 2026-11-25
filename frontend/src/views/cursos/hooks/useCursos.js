@@ -27,7 +27,7 @@ const useCursos = () => {
     setFeedback({ message, color })
     setTimeout(() => {
       setFeedback(null)
-    }, 4000)
+    }, 7000)
   }
   const [cursoParaEliminar, setCursoParaEliminar] = useState(null)
 
@@ -126,7 +126,7 @@ const useCursos = () => {
       return true
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al registrar curso', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al registrar curso', 'danger')
       return false
     } finally {
       setAccionEnProceso(null)
@@ -202,7 +202,7 @@ const useCursos = () => {
       return true
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al actualizar curso', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al actualizar curso', 'danger')
       return false
     } finally {
       setAccionEnProceso(null)
@@ -238,7 +238,7 @@ const useCursos = () => {
       cancelarEliminacion()
     } catch (error) {
       console.error(error)
-      mostrarFeedback('Error al eliminar curso', 'danger')
+      mostrarFeedback(error.response?.data?.message || 'Error al eliminar curso', 'danger')
     } finally {
       setAccionEnProceso(null)
     }

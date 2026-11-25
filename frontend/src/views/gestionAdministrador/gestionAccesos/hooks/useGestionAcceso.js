@@ -195,7 +195,7 @@ export const useGestionAcceso = (rol) => {
       if (rolUsuario === 'administrador') {
         await activarAdministrador(id)
       } else {
-        await ejecutarHabilitarUsuario(id)
+        await ejecutarHabilitarUsuario(id, rolUsuario === 'docente' ? 'profesor' : rolUsuario)
       }
       await recargar()
     } catch (error) {

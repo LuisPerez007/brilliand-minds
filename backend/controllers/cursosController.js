@@ -50,6 +50,24 @@ export const putCursos = async (req, res) => {
       return res.status(403).json({ message: 'Acceso denegado. Solo los administradores pueden acceder a esta información.' })
     }
     const { id } = req.params
+    const { idProfesor } = req.body
+    if (idProfesor) {
+      const conflicto = await dataBase.query(`
+        SELECT est.nombre, est.a_paterno
+        FROM inscripcion ins
+        JOIN estudiante est ON est.id_estudiante = ins.id_estudiante
+        JOIN profesor pro ON pro.id_usuario = est.id_usuario
+        WHERE ins.id_curso = $1 AND pro.id_profesor = $2
+        LIMIT 1
+      `, [id, idProfesor])
+
+      if (conflicto.rowCount > 0) {
+        return res.status(400).json({
+          error: 'estudiante_del_curso',
+          message: `No se puede asignar: ${conflicto.rows[0].nombre} ${conflicto.rows[0].a_paterno} está inscrito como estudiante en este curso.`
+        })
+      }
+    }
     const actualizar = await actualizarCurso(id, req.body)
 
     if (!actualizar) {

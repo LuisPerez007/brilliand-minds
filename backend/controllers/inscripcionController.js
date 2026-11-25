@@ -8,7 +8,6 @@ import { eliminarInscripcionPorEstudiante } from '../models/modelsInscripcion/el
 import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 import dataBase from '../db/dataBase.js'
 
-/// mostrar
 export const getInscripciones = async (req, res) => {
   try {
     const { page, limit, offset } = obtenerPaginacion(req.query)
@@ -20,7 +19,6 @@ export const getInscripciones = async (req, res) => {
   }
 }
 
-/// MOSTRAR POR CURSOS
 export const getInscripcionesPorCurso = async (req, res) => {
   try {
     const { id } = req.params
@@ -34,8 +32,6 @@ export const getInscripcionesPorCurso = async (req, res) => {
     res.status(500).json({ message: 'Error al cargar Inscripciones en curso' })
   }
 }
-
-/// MOSTRAR POR PROFESORES
 
 export const getInscripcionesPorProfesor = async (req, res) => {
   try {
@@ -61,6 +57,22 @@ export const postInscripciones = async (req, res) => {
 
     const cursosAInsertar = idCurso.filter(id => !cursosActuales.includes(id))
     const cursosAEliminar = cursosActuales.filter(id => !idCurso.includes(id))
+    if (cursosAInsertar.length > 0) {
+      const conflicto = await dataBase.query(`
+        SELECT cu.nombre
+        FROM curso cu
+        JOIN profesor pro ON pro.id_profesor = cu.id_profesor
+        JOIN estudiante est ON est.id_usuario = pro.id_usuario
+        WHERE est.id_estudiante = $1 AND cu.id_curso = ANY($2::INT[])
+      `, [idEstudiante, cursosAInsertar])
+
+      if (conflicto.rowCount > 0) {
+        return res.status(400).json({
+          error: 'profesor_del_curso',
+          message: `No se puede inscribir: esta persona es el profesor del curso "${conflicto.rows[0].nombre}".`
+        })
+      }
+    }
 
     await dataBase.query('BEGIN')
     if (cursosAEliminar.length > 0) {

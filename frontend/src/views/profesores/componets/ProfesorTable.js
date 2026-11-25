@@ -208,7 +208,7 @@ const ProfesorTable = ({
                             color="danger"
                             variant="outline"
                             onClick={async () => {
-                              ejecutarHabilitarUsuario(profe.id_cuenta)
+                              ejecutarHabilitarUsuario(profe.id_cuenta, 'profesor')
                               await cargarProfesor()
                             }}
                             className="profesor-table__action"

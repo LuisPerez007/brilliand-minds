@@ -1,6 +1,6 @@
 import dataBase from '../db/dataBase.js'
 import bcrypt from 'bcryptjs'
-import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
+import { resolverUsuarioParaRol } from '../models/modelsUsuarios/crearUsuario.js'
 import {
   obtenerAdministradores,
   registrarAdministrador,
@@ -74,18 +74,11 @@ export const postAdministrador = async (req, res) => {
     const datos = {
       usuario: emailFinal,
       password: String(ci).trim(),
-      role: 'administrador'
+      role: 'administrador',
+      ci: String(ci).trim()
     }
 
     await client.query('BEGIN')
-
-    if (await existeUsuarioPorEmail(datos.usuario, null, client)) {
-      await client.query('ROLLBACK')
-      return res.status(400).json({
-        error: 'usuario_duplicado',
-        message: 'Ya existe un usuario registrado con ese correo electrónico.'
-      })
-    }
 
     if (await existeAdminPorCi(ci, null, client)) {
       await client.query('ROLLBACK')
@@ -103,9 +96,9 @@ export const postAdministrador = async (req, res) => {
       })
     }
 
-    const idUsuario = await postUsuario(datos, client)
+    const { idUsuario, reutilizado } = await resolverUsuarioParaRol(datos, client)
 
-    const result = await registrarAdministrador({
+    await registrarAdministrador({
       idUsuarios: idUsuario,
       nombre,
       apellidoPaterno,
@@ -117,14 +110,19 @@ export const postAdministrador = async (req, res) => {
 
     await client.query('COMMIT')
     return res.status(201).json({
-      message: 'Administrador creado con éxito',
+      message: reutilizado
+        ? 'Este usuario ya existía: se le agregó el rol de administrador con su misma cuenta'
+        : 'Administrador creado con éxito',
+      reutilizado,
       Usuario: datos.usuario,
-      Contraceña: ci,
-      administrador: result.rows[0]
+      Contraceña: reutilizado ? null : ci
     })
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     console.error(error)
+    if (error.esNegocio) {
+      return res.status(400).json({ error: error.codigo, message: error.message })
+    }
     if (error.code === '23505') {
       return res.status(400).json({
         error: 'registro_duplicado',
