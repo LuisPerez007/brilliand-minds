@@ -9,6 +9,7 @@ import { FeedbackAlert } from '../../components'
 const Profesores = () => {
   const [modalVisible, setModalVisible] = useState(false)
   const {
+    cargando,
     cargarProfesor,
     handleChange,
     descartar,
@@ -27,6 +28,14 @@ const Profesores = () => {
     limpiarFeedback,
     accionEnProceso,
     limpiarEdicion,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = useProfesores()
 
   const { feedback1, ejecutarHabilitarUsuario } = useHabilitarUsuario()
@@ -75,6 +84,15 @@ const Profesores = () => {
         feedback1={feedback1}
         ejecutarHabilitarUsuario={ejecutarHabilitarUsuario}
         cargarProfesor={cargarProfesor}
+        cargando={cargando}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
       <CModal
         visible={modalVisible}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
-  getPreinscripcionEstudiante,
+  getPreinscripcionPaginado,
   postPreinscripcionAceptada,
   postPreinscripcionRechazado,
 } from '../../../services/preInscripcionEstudianteRoutes'
@@ -17,24 +17,59 @@ export const usePreinscripciones = () => {
   }
   const [cargando, setCargando] = useState(true)
   const [preinscripciones, setPreinscripciones] = useState([])
+
+  // ---- paginación y filtros (se envían al backend) ----
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    estado: 'Pendiente',
+    solicitante: '',
+    ci: '',
+    colegio: '',
+    direccion: '',
+    telefono: '',
+    email: '',
+    solicitud: '',
+  })
+
+  // al cambiar un filtro siempre volvemos a la página 1
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const cargarPreinscripciones = useCallback(async () => {
     try {
-      const datos = await getPreinscripcionEstudiante()
-      console.log(datos.data)
-      setPreinscripciones(datos.data)
+      // sinAprobadas: la pantalla nunca muestra las solicitudes ya aprobadas
+      const params = { page: paginaActual, limit: registrosPorPagina, sinAprobadas: true }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const respuesta = await getPreinscripcionPaginado(params)
+      const { datos, paginacion } = respuesta.data
+      setPreinscripciones(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      // si aprobamos/rechazamos la última de la última página, retrocedemos
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(error)
       mostrarFeedback('Error al obtener datos', 'danger')
-    }
-  }, [])
-
-  useEffect(() => {
-    const load = async () => {
-      setCargando(true)
-      await cargarPreinscripciones()
+    } finally {
       setCargando(false)
     }
-    load()
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
+
+  // vuelve a pedir datos cuando cambia la página, el tamaño o un filtro
+  useEffect(() => {
+    const temporizador = setTimeout(cargarPreinscripciones, 300)
+    return () => clearTimeout(temporizador)
   }, [cargarPreinscripciones])
 
   const aceptarSolicitud = async (idSolicitud, idTutor) => {
@@ -102,5 +137,13 @@ export const usePreinscripciones = () => {
     solicitudEnProceso,
     cargando,
     limpiarFeedback: () => setFeedback(null),
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

@@ -1,6 +1,11 @@
 import api from '../api/api'
 
-export const getInscripciones = async () => await api.get('/admin/inscripciones')
+export const getInscripcionesPaginado = async (params) =>
+  await api.get('/admin/inscripciones', { params })
+export const getInscripciones = async () => {
+  const res = await api.get('/admin/inscripciones', { params: { todos: true } })
+  return { ...res, data: res.data.datos }
+}
 export const getInscripcionesPorCurso = (id) => api.get(`/admin/inscripciones/curso/${id}`)
 export const getInscripcionesPorProfesor = (id) => api.get(`/admin/inscripciones/profesor/${id}`)
 

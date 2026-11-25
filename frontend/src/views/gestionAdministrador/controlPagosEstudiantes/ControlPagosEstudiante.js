@@ -11,6 +11,14 @@ const ControlPagosEstudiante = () => {
     feedback,
     limpiarFeedback,
     pagoEnProceso,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = useControlPagosEstudiante()
   return (
     <div className="pagos-page__container">
@@ -21,6 +29,14 @@ const ControlPagosEstudiante = () => {
         estudiantes={estudiantes}
         marcarInscripcionComoPagada={marcarInscripcionComoPagada}
         pagoEnProceso={pagoEnProceso}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
     </div>
   )

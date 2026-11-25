@@ -1,114 +1,169 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { deleteProfesor, getProfesor } from '../../../../services/profesorService'
-import { deleteEstudiantes, getEstudiantes } from '../../../../services/estudiantesService'
+import { useCallback, useEffect, useState } from 'react'
+import { deleteProfesor, getProfesorPaginado } from '../../../../services/profesorService'
+import { deleteEstudiantes, getEstudiantesPaginado } from '../../../../services/estudiantesService'
 import { useHabilitarUsuario } from '../../../../hooks/useHabilitarUsuario'
 import {
   activarAdministrador,
   darBajaAdministrador,
-  obtenerAdministradores,
+  obtenerAdministradoresPaginado,
   verificarEsSuper,
 } from '../../../../services/gestionAdministrador/superAdministrador'
 
-const normalizarEstado = (estado) =>
-  String(estado || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+const filtrosIniciales = {
+  nombre: '',
+  ci: '',
+  telefono: '',
+  email: '',
+  especialidadColegio: '',
+  registro: '',
+  estado: 'Todos',
+}
 
-export const useGestionAcceso = () => {
-  const [profesores, setProfesores] = useState([])
-  const [estudiantes, setEstudiantes] = useState([])
-  const [administradores, setAdministradores] = useState([])
+const conteoVacio = { activos: 0, inactivos: 0 }
+
+const consultarPorRol = async (rol, params) => {
+  if (rol === 'docente') {
+    const respuesta = await getProfesorPaginado(params)
+    return respuesta.data
+  }
+  if (rol === 'administrador') {
+    return await obtenerAdministradoresPaginado(params)
+  }
+  const respuesta = await getEstudiantesPaginado(params)
+  return respuesta.data
+}
+
+const construirParametros = (rol, filtros, base) => {
+  const params = { ...base }
+  const agregar = (clave, valor) => {
+    if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+  }
+
+  const claveNombre = {
+    docente: 'profesor',
+    estudiante: 'estudiante',
+    administrador: 'administrador',
+  }
+  agregar(claveNombre[rol], filtros.nombre)
+  agregar('ci', filtros.ci)
+  agregar('telefono', filtros.telefono)
+  agregar('email', filtros.email)
+  agregar('registro', filtros.registro)
+  if (rol === 'docente') agregar('especialidad', filtros.especialidadColegio)
+  if (rol === 'estudiante') agregar('colegio', filtros.especialidadColegio)
+  if (filtros.estado !== 'Todos') agregar('estado', filtros.estado)
+
+  return params
+}
+
+export const useGestionAcceso = (rol) => {
   const [esSuper, setEsSuper] = useState(false)
-  const [cargando, setCargando] = useState(true)
+  const [cargando, setCargando] = useState(false)
+  const [usuarios, setUsuarios] = useState([])
+  const [conteos, setConteos] = useState({
+    docente: conteoVacio,
+    estudiante: conteoVacio,
+    administrador: conteoVacio,
+  })
   const [usuarioParaBaja, setUsuarioParaBaja] = useState(null)
   const [accionEnProceso, setAccionEnProceso] = useState(null)
   const { ejecutarHabilitarUsuario } = useHabilitarUsuario()
 
-  const cargarProfesores = useCallback(async () => {
-    const respuesta = await getProfesor()
-    return respuesta?.data?.datos ?? respuesta?.data ?? []
-  }, [])
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtros, setFiltros] = useState(filtrosIniciales)
 
-  const cargarEstudiantes = useCallback(async () => {
-    const respuesta = await getEstudiantes()
-    return respuesta?.data?.datos ?? respuesta?.data ?? []
-  }, [])
+  const cambiarFiltros = (actualizar) => {
+    setFiltros(actualizar)
+    setPaginaActual(1)
+  }
 
-  // Solo el super administrador puede pedir la lista de administradores
-  // (si un administrador normal la pidiera, el backend respondería 403)
-  const cargarTodo = useCallback(async () => {
-    const [listaProfesores, listaEstudiantes, soySuper] = await Promise.all([
-      cargarProfesores(),
-      cargarEstudiantes(),
-      verificarEsSuper().catch(() => false),
-    ])
-    const listaAdministradores = soySuper ? await obtenerAdministradores() : []
-    return { listaProfesores, listaEstudiantes, listaAdministradores, soySuper }
-  }, [cargarProfesores, cargarEstudiantes])
+  useEffect(() => {
+    setUsuarios([])
+    setFiltros(filtrosIniciales)
+    setPaginaActual(1)
+    setTotalRegistros(0)
+    setTotalPaginas(1)
+    setCargando(Boolean(rol))
+  }, [rol])
 
-  const recargar = useCallback(async () => {
-    setCargando(true)
+  const cargarUsuarios = useCallback(async () => {
+    if (!rol) return
     try {
-      const { listaProfesores, listaEstudiantes, listaAdministradores, soySuper } =
-        await cargarTodo()
-      setProfesores(listaProfesores)
-      setEstudiantes(listaEstudiantes)
-      setAdministradores(listaAdministradores)
-      setEsSuper(soySuper === true)
+      const params = construirParametros(rol, filtros, {
+        page: paginaActual,
+        limit: registrosPorPagina,
+      })
+      const { datos, paginacion } = await consultarPorRol(rol, params)
+      setUsuarios(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      // si damos de baja al último de la última página, retrocedemos
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error('Error al cargar usuarios con acceso', error)
     } finally {
       setCargando(false)
     }
-  }, [cargarTodo])
+  }, [rol, filtros, paginaActual, registrosPorPagina])
+
+  useEffect(() => {
+    const temporizador = setTimeout(cargarUsuarios, 300)
+    return () => clearTimeout(temporizador)
+  }, [cargarUsuarios])
+
+  const cargarConteos = useCallback(async (soySuper) => {
+    const contar = async (rolConsultado, estado) => {
+      const { paginacion } = await consultarPorRol(rolConsultado, { page: 1, limit: 1, estado })
+      return paginacion.total
+    }
+    const contarRol = async (rolConsultado) => {
+      const [activos, inactivos] = await Promise.all([
+        contar(rolConsultado, 'Activo'),
+        contar(rolConsultado, 'Inactivo'),
+      ])
+      return { activos, inactivos }
+    }
+
+    const [docente, estudiante, administrador] = await Promise.all([
+      contarRol('docente'),
+      contarRol('estudiante'),
+      soySuper ? contarRol('administrador') : Promise.resolve(conteoVacio),
+    ])
+    setConteos({ docente, estudiante, administrador })
+  }, [])
 
   useEffect(() => {
     let componenteActivo = true
 
-    const cargarDatos = async () => {
-      setCargando(true)
+    const cargarInicial = async () => {
       try {
-        const { listaProfesores, listaEstudiantes, listaAdministradores, soySuper } =
-          await cargarTodo()
-        if (componenteActivo) {
-          setProfesores(listaProfesores)
-          setEstudiantes(listaEstudiantes)
-          setAdministradores(listaAdministradores)
-          setEsSuper(soySuper === true)
-        }
+        const soySuper = (await verificarEsSuper().catch(() => false)) === true
+        if (!componenteActivo) return
+        setEsSuper(soySuper)
+        await cargarConteos(soySuper)
       } catch (error) {
-        if (componenteActivo) console.error('Error al cargar usuarios con acceso', error)
-      } finally {
-        if (componenteActivo) setCargando(false)
+        if (componenteActivo) console.error('Error al cargar los conteos de accesos', error)
       }
     }
 
-    cargarDatos()
+    cargarInicial()
     return () => {
       componenteActivo = false
     }
-  }, [cargarTodo])
+  }, [cargarConteos])
 
-  const conteos = useMemo(() => {
-    const contar = (usuarios) =>
-      usuarios.reduce(
-        (resultado, usuario) => {
-          if (normalizarEstado(usuario.estado) === 'activo') resultado.activos += 1
-          if (normalizarEstado(usuario.estado) === 'inactivo') resultado.inactivos += 1
-          return resultado
-        },
-        { activos: 0, inactivos: 0 },
-      )
-    return {
-      docente: contar(profesores),
-      estudiante: contar(estudiantes),
-      administrador: contar(administradores),
-    }
-  }, [profesores, estudiantes, administradores])
+  const recargar = useCallback(async () => {
+    await Promise.all([cargarUsuarios(), cargarConteos(esSuper)])
+  }, [cargarUsuarios, cargarConteos, esSuper])
 
-  const solicitarBaja = (usuario, rol) => {
-    setUsuarioParaBaja({ usuario, rol })
+  const solicitarBaja = (usuario, rolUsuario) => {
+    setUsuarioParaBaja({ usuario, rol: rolUsuario })
   }
 
   const cancelarBaja = () => setUsuarioParaBaja(null)
@@ -133,12 +188,11 @@ export const useGestionAcceso = () => {
     }
   }
 
-  // id: id_cuenta para docentes y estudiantes, id_administrador para administradores
-  const habilitarUsuario = async (id, rol) => {
+  const habilitarUsuario = async (id, rolUsuario) => {
     if (!id || accionEnProceso) return
     setAccionEnProceso('habilitar')
     try {
-      if (rol === 'administrador') {
+      if (rolUsuario === 'administrador') {
         await activarAdministrador(id)
       } else {
         await ejecutarHabilitarUsuario(id)
@@ -152,11 +206,9 @@ export const useGestionAcceso = () => {
   }
 
   return {
-    profesores,
-    estudiantes,
-    administradores,
     esSuper,
     cargando,
+    usuarios,
     conteos,
     usuarioParaBaja,
     solicitarBaja,
@@ -165,5 +217,13 @@ export const useGestionAcceso = () => {
     habilitarUsuario,
     accionEnProceso,
     recargar,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtros,
+    setFiltros: cambiarFiltros,
   }
 }

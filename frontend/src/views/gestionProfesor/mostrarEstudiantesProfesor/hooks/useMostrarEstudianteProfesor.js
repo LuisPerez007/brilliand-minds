@@ -1,37 +1,24 @@
 import { useEffect, useState } from 'react'
-import {
-  getCursosProfesor,
-  getEstudiantesProfesor,
-} from '../../../../services/gestionProfesor/gestionprofesCursos'
+import { getCursosConEstudiantesProfesor } from '../../../../services/gestionProfesor/gestionprofesCursos'
 
 export const useMostrarEstudianteProfesor = () => {
-  const [estudianteProfesor, setEstudianteProfesor] = useState([])
-  const cargarEstudianteProfesor = async () => {
-    try {
-      const datosEstudiantesProfesor = await getEstudiantesProfesor()
-      console.log(`Mostrando estudiantes para profesor: ${datosEstudiantesProfesor.data.datos}`)
-      setEstudianteProfesor(datosEstudiantesProfesor.data.datos)
-    } catch (error) {
-      console.error(error)
-      console.error(error.response)
-      alert('Error al mostrar Estudiantes para profesor')
-    }
-  }
+  const [cursos, setCursos] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     let componenteActivo = true
 
-    getEstudiantesProfesor()
-      .then((datosEstudiantesProfesor) => {
-        if (componenteActivo) {
-          console.log(`Mostrando estudiantes para profesor: ${datosEstudiantesProfesor.data.datos}`)
-          setEstudianteProfesor(datosEstudiantesProfesor.data.datos)
-        }
+    getCursosConEstudiantesProfesor()
+      .then((respuesta) => {
+        if (componenteActivo) setCursos(respuesta.data.datos)
       })
-      .catch((error) => {
-        console.error(error)
-        console.error(error.response)
-        alert('Error al mostrar Estudiantes para profesor')
+      .catch((errorCarga) => {
+        console.error(errorCarga)
+        if (componenteActivo) setError(true)
+      })
+      .finally(() => {
+        if (componenteActivo) setCargando(false)
       })
 
     return () => {
@@ -39,8 +26,10 @@ export const useMostrarEstudianteProfesor = () => {
     }
   }, [])
 
-  return {
-    cargarEstudianteProfesor,
-    estudianteProfesor,
-  }
+  const totalEstudiantes = cursos.reduce(
+    (total, curso) => total + Number(curso.total_estudiantes || 0),
+    0,
+  )
+
+  return { cursos, totalEstudiantes, cargando, error }
 }

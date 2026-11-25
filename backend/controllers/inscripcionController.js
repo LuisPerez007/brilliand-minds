@@ -5,16 +5,15 @@ import { crearInscripcion } from '../models/modelsInscripcion/crearInscripcion.j
 import { mostrarInscripcionesPorEstudiante } from '../models/modelsInscripcion/mostrarPorIdEstudiante.js'
 import { eliminarInscripcionPorId, eliminarTodasInscripcionesDelCurso } from '../models/modelsInscripcion/eliminarInscripcionPorId.js'
 import { eliminarInscripcionPorEstudiante } from '../models/modelsInscripcion/eliminarInscripcionPorEstudiante.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 import dataBase from '../db/dataBase.js'
 
 /// mostrar
 export const getInscripciones = async (req, res) => {
   try {
-    const result = await mostrarInscripcion()
-    if (!result || result.length === 0) {
-      return res.status(404).json({ message: 'No hay registro de inscripciones' })
-    }
-    res.status(200).json(result)
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await mostrarInscripcion({ limit, offset, filtros: req.query })
+    res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: 'Error al cargar Inscripciones' })

@@ -1,16 +1,47 @@
 import dataBase from '../db/dataBase.js'
 import bcrypt from 'bcryptjs'
 import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
+
 export const getEstudiantes = async (req, res) => {
   try {
-    const dataBaseEstudiantes = await dataBase.query(`
-      SELECT est.*, usu.estado, usu.id_usuarios AS id_cuenta 
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { estudiante, ci, colegio, telefono, email, registro, estado } = req.query
+
+    const condiciones = []
+    const valores = []
+    const agregar = (sql, valor) => {
+      valores.push(valor)
+      condiciones.push(sql.replace('?', `$${valores.length}`))
+    }
+
+    if (estudiante?.trim()) agregar('(est.nombre || \' \' || est.a_paterno || \' \' || COALESCE(est.a_materno, \'\')) ILIKE ?', `%${estudiante.trim()}%`)
+    if (ci?.trim()) agregar('est.ci::text ILIKE ?', `%${ci.trim()}%`)
+    if (colegio?.trim()) agregar('est.colegio ILIKE ?', `%${colegio.trim()}%`)
+    if (telefono?.trim()) agregar('est.telefono::text ILIKE ?', `%${telefono.trim()}%`)
+    if (email?.trim()) agregar('est.email ILIKE ?', `%${email.trim()}%`)
+    if (registro?.trim()) agregar('est.fecha_registro::date = ?::date', registro.trim())
+    if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+
+    const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
+
+    const totalResult = await dataBase.query(`
+      SELECT COUNT(*)
       FROM estudiante est
       JOIN usuarios usu ON usu.id_usuarios = est.id_usuario
-      ORDER BY fecha_registro DESC
-      `)
-    console.log(dataBaseEstudiantes.rows)
-    res.json(dataBaseEstudiantes.rows)
+      ${where}`, valores)
+    const total = parseInt(totalResult.rows[0].count, 10)
+
+    const dataResult = await dataBase.query(`
+      SELECT est.*, usu.estado, usu.id_usuarios AS id_cuenta
+      FROM estudiante est
+      JOIN usuarios usu ON usu.id_usuarios = est.id_usuario
+      ${where}
+      ORDER BY est.fecha_registro DESC, est.id_estudiante DESC
+      LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+    [...valores, limit, offset])
+
+    res.json(armarRespuestaPaginada(dataResult.rows, total, page, limit))
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: 'error del servidor POSTGRES' })

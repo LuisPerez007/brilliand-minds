@@ -14,6 +14,7 @@ import TablaProfesores from './components/TablaProfesores.js'
 import { generarReporteInscripcionesPdf } from '../utils/generarReporteInscripcionesPdf.js'
 import { FeedbackAlert } from '../../components'
 import { useEffect, useState } from 'react'
+import { getInscripciones } from '../../services/inscripcionesService.js'
 
 import '../../scss/contenedorStyles/contenedores.scss'
 import '../../scss/textoStyles/textos.scss'
@@ -45,6 +46,15 @@ const Inscripciones = () => {
     feedback,
     limpiarFeedback,
     cargando,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
+    mostrarFeedback,
   } = useInscripciones()
 
   const [vista, setVista] = useState(null)
@@ -56,9 +66,6 @@ const Inscripciones = () => {
   const handleVista = async (tipo) => {
     setVista(tipo)
 
-    if (tipo === 'inscripciones') {
-      await cargarInscripcion()
-    }
     if (tipo === 'profesores') {
       await cargarProfesores()
     }
@@ -68,6 +75,12 @@ const Inscripciones = () => {
     cargarCursos()
     cargarProfesores()
   }, [cargarCursos, cargarProfesores])
+
+  useEffect(() => {
+    if (vista !== 'inscripciones') return
+    const temporizador = setTimeout(cargarInscripcion, 300)
+    return () => clearTimeout(temporizador)
+  }, [vista, cargarInscripcion])
 
   useEffect(() => {
     if (vista === 'profesores' && idProfesorSeleccionado !== '') {
@@ -97,11 +110,12 @@ const Inscripciones = () => {
 
     setGenerandoReporte(true)
     try {
+      const todasInscripciones = vista === 'inscripciones' ? (await getInscripciones()).data : []
       const reporte =
         vista === 'inscripciones'
           ? {
               tipo: vista,
-              datos: inscripciones,
+              datos: todasInscripciones,
               titulo: 'REPORTE DE INSCRIPCIONES',
               subtitulo: 'Listado general de inscripciones',
             }
@@ -131,22 +145,6 @@ const Inscripciones = () => {
     if (!valor) return null
     const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
     return new Date(anio, mes - 1, dia)
-  }
-
-  const cursoPermiteInscripcion = (curso) => {
-    const hoy = new Date()
-    hoy.setHours(0, 0, 0, 0)
-
-    const inicio = parsearFecha(curso.fecha_creacion)
-    const fin = parsearFecha(curso.fecha_fin)
-
-    if (fin && hoy > fin) return false
-
-    if (!inicio || hoy < inicio) return true
-
-    const limite = new Date(inicio)
-    limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
-    return hoy <= limite
   }
 
   return (
@@ -225,6 +223,14 @@ const Inscripciones = () => {
         <TablaInscripciones
           inscripciones={inscripciones}
           eliminarInscripcionId={eliminarInscripcionId}
+          paginaActual={paginaActual}
+          setPaginaActual={setPaginaActual}
+          registrosPorPagina={registrosPorPagina}
+          setRegistrosPorPagina={setRegistrosPorPagina}
+          totalRegistros={totalRegistros}
+          totalPaginas={totalPaginas}
+          filtrosColumna={filtrosColumna}
+          setFiltrosColumna={setFiltrosColumna}
         />
       )}
 
@@ -243,13 +249,15 @@ const Inscripciones = () => {
               const id = value === '' ? '' : Number(value)
 
               setIdCursoSeleccionado(id)
-              console.log('id curso:', id)
+
+              console.log('ID seleccionado:', id)
+              console.log('Tipo de ID:', typeof id)
             }}
           >
             <option value="">Seleccione un curso</option>
 
             {cursos
-              .filter((cur) => cur.estado === 'Activo' && cursoPermiteInscripcion(cur))
+              .filter((cur) => cur.estado === 'Activo')
               .map((cur) => (
                 <option key={cur.id_curso} value={cur.id_curso}>
                   {cur.nombre}

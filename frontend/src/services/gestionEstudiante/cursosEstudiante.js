@@ -5,7 +5,7 @@ export const getMostrarCalificaionesDeunCursoEstudiante = (data) =>
   apiEstudiante.get(`/curso/calificaciones/${data}`)
 
 export const getMostrarCursosNoInscritosDeunEstudiante = () =>
-  apiEstudiante.get(`/curso/no-inscritos`)
+  apiEstudiante.get(`/curso/no-inscritos`, { params: { todos: true } })
 
 export const crearInscripcionAunCursoEstudiante = (idCurso) =>
   apiEstudiante.post(`/curso/inscripcion-a-un-curso/${idCurso}`)

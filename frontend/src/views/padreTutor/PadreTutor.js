@@ -25,7 +25,15 @@ const PadreTutor = () => {
     descartar,
     feedback,
     limpiarFeedback,
-  } = usePadreTutor()
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
+  } = usePadreTutor({ paginado: true })
 
   const abrirRegistro = () => {
     descartar()
@@ -67,6 +75,14 @@ const PadreTutor = () => {
         cancelarEliminacion={cancelarEliminacion}
         confirmarEliminacion={confirmarEliminacion}
         accionEnProceso={accionEnProceso}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
 
       <CModal

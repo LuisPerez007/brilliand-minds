@@ -381,3 +381,107 @@ html[data-coreui-theme='dark'] .table-estudiantes-profesor__group-row {
     text-align: center;
   }
 }
+
+.estudiantes-profesor__busqueda {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 0.75rem;
+}
+
+.estudiantes-profesor__busqueda .form-control {
+  max-width: 20rem;
+}
+
+.table-estudiantes-profesor__wrapper.is-cargando {
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+@media (max-width: 767.98px) {
+  .estudiantes-profesor__busqueda {
+    justify-content: stretch;
+  }
+
+  .estudiantes-profesor__busqueda .form-control {
+    max-width: 100%;
+  }
+}
+
+/* ===== DARK MODE: acordeón, píldoras, buscador y paginación ===== */
+
+html[data-coreui-theme='dark'] {
+  .estudiantes-profesor__curso {
+    background: #1d1e2b;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .estudiantes-profesor__curso-toggle {
+    background: #232536;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .estudiantes-profesor__curso-toggle:hover {
+    background: #2b2e42;
+  }
+
+  .estudiantes-profesor__curso-nombre {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .estudiantes-profesor__curso-cantidad {
+    background: #14151f;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .estudiantes-profesor__curso-flecha {
+    border-right-color: rgba(255, 255, 255, 0.7);
+    border-bottom-color: rgba(255, 255, 255, 0.7);
+  }
+
+  .estudiantes-profesor__curso-panel.is-open {
+    background: #1d1e2b;
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .estudiantes-profesor__label,
+  .estudiantes-profesor__empty,
+  .estudiantes-profesor__paginacion-info,
+  .estudiantes-profesor__paginacion-ellipsis {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  /* buscador */
+  .estudiantes-profesor__busqueda .form-control {
+    background-color: #14151f;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .estudiantes-profesor__busqueda .form-control::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .estudiantes-profesor__busqueda .form-control:focus {
+    background-color: #14151f;
+    border-color: var(--cui-primary, #321fdb);
+    color: #fff;
+  }
+
+  /* paginación */
+  .estudiantes-profesor__paginacion-boton {
+    background: #14151f;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .estudiantes-profesor__paginacion-boton:hover:not(:disabled) {
+    background: #2b2e42;
+  }
+
+  .estudiantes-profesor__paginacion-boton--activo {
+    background: var(--cui-primary, #321fdb);
+    border-color: var(--cui-primary, #321fdb);
+    color: #fff;
+  }
+}

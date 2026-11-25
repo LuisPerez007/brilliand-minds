@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
+import Paginacion from '../../../../components/Paginacion'
 import {
   CBadge,
   CButton,
@@ -22,7 +23,6 @@ import {
   CTableRow,
 } from '@coreui/react'
 import { SectionCard, StatusBadge, LoadingState, EmptyState } from '../../../../components'
-
 const normalizarTexto = (texto) =>
   String(texto || '')
     .normalize('NFD')
@@ -40,21 +40,19 @@ const TableAccesoUsuario = ({
   confirmarBaja,
   accionEnProceso,
   onVolver,
+  conteo,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtros,
+  setFiltros,
 }) => {
   const esDocente = rol === 'docente'
   const esAdministrador = rol === 'administrador'
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtros, setFiltros] = useState({
-    nombre: '',
-    ci: '',
-    telefono: '',
-    email: '',
-    especialidadColegio: '',
-    registro: '',
-    estado: 'Todos',
-  })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
 
   const obtenerNombreCompleto = (usuario) =>
     [usuario.nombre, usuario.a_paterno, usuario.a_materno].filter(Boolean).join(' ')
@@ -70,55 +68,14 @@ const TableAccesoUsuario = ({
     setPaginaActual(1)
   }
 
-  const coincideTexto = (valor, filtro) =>
-    !filtro || normalizarTexto(valor).includes(normalizarTexto(filtro))
+  const estadosDisponibles = ['Activo', 'Inactivo']
+  const activos = conteo?.activos ?? 0
+  const inactivos = conteo?.inactivos ?? 0
+  const indiceInicial = (paginaActual - 1) * registrosPorPagina
 
-  const usuariosFiltrados = usuarios.filter((usuario) => {
-    const coincideEstado =
-      filtros.estado === 'Todos' ||
-      normalizarTexto(usuario.estado || 'Sin estado') === normalizarTexto(filtros.estado)
-    const registroTexto = usuario.fecha_registro
-      ? new Date(usuario.fecha_registro).toLocaleDateString()
-      : ''
-
-    return (
-      coincideTexto(obtenerNombreCompleto(usuario), filtros.nombre) &&
-      coincideTexto(usuario.ci, filtros.ci) &&
-      coincideTexto(usuario.telefono, filtros.telefono) &&
-      coincideTexto(usuario.email, filtros.email) &&
-      coincideTexto(
-        esDocente ? usuario.especialidad : usuario.colegio,
-        filtros.especialidadColegio,
-      ) &&
-      coincideTexto(registroTexto, filtros.registro) &&
-      coincideEstado
-    )
-  })
-
-  const usuariosFiltradosFinal = usuariosFiltrados
-
-  const totalFiltrado = usuariosFiltradosFinal.length
-  const totalPaginas = Math.max(1, Math.ceil(totalFiltrado / registrosPorPagina))
-  const paginaSegura = Math.min(paginaActual, totalPaginas)
-  const indiceInicial = (paginaSegura - 1) * registrosPorPagina
-  const usuariosPagina = usuariosFiltradosFinal.slice(
-    indiceInicial,
-    indiceInicial + registrosPorPagina,
+  const hayFiltros = Object.entries(filtros).some(
+    ([campo, valor]) => valor && !(campo === 'estado' && valor === 'Todos'),
   )
-  const paginaInicial = Math.max(1, paginaSegura - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaSegura + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
-
-  const estadosDisponibles = Array.from(
-    new Set(usuarios.map((usuario) => usuario.estado).filter(Boolean)),
-  )
-  const activos = usuarios.filter((usuario) => normalizarTexto(usuario.estado) === 'activo').length
-  const inactivos = usuarios.filter(
-    (usuario) => normalizarTexto(usuario.estado) === 'inactivo',
-  ).length
 
   let tipoUsuario = 'estudiantes'
   let tituloTabla = 'Estudiantes con acceso'
@@ -183,7 +140,7 @@ const TableAccesoUsuario = ({
           <h2 className="bm-section-card-title accesos-table__section-title">{tituloTabla}</h2>
           <div className="accesos-table__section-summary">
             <p className="bm-section-card-description mb-0">
-              {usuarios.length} {tipoUsuario} · {activos} activos · {inactivos} inactivos
+              {activos + inactivos} {tipoUsuario} · {activos} activos · {inactivos} inactivos
             </p>
             <CButton type="button" color="secondary" variant="outline" onClick={onVolver}>
               Volver
@@ -194,7 +151,7 @@ const TableAccesoUsuario = ({
     >
       {cargando ? (
         <LoadingState label={`Cargando ${tipoUsuario}...`} />
-      ) : usuarios.length === 0 ? (
+      ) : usuarios.length === 0 && !hayFiltros ? (
         <EmptyState
           title={`No hay ${tipoUsuario} registrados`}
           description="Los usuarios aparecerán aquí cuando estén registrados."
@@ -213,7 +170,7 @@ const TableAccesoUsuario = ({
                 {renderEncabezado('Email', 'email')}
                 {!esAdministrador &&
                   renderEncabezado(esDocente ? 'Especialidad' : 'Colegio', 'especialidadColegio')}
-                {renderEncabezado('Registro', 'registro', 'text')}
+                {renderEncabezado('Registro', 'registro', 'date')}
                 {renderEncabezado('Estado', 'estado', 'select')}
                 <CTableHeaderCell scope="col" className="accesos-table__head text-end">
                   Acciones
@@ -221,14 +178,14 @@ const TableAccesoUsuario = ({
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {usuariosFiltradosFinal.length === 0 ? (
+              {usuarios.length === 0 ? (
                 <CTableRow>
                   <CTableDataCell colSpan={totalColumnas} className="accesos-table__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                usuariosPagina.map((usuario, index) => (
+                usuarios.map((usuario, index) => (
                   <CTableRow key={obtenerIdFila(usuario)} className="accesos-table__row">
                     <CTableDataCell className="accesos-table__cell text-body-secondary">
                       #{indiceInicial + index + 1}
@@ -308,56 +265,18 @@ const TableAccesoUsuario = ({
             </CTableBody>
           </CTable>
 
-          {totalFiltrado > 0 && (
-            <div className="accesos-table__pagination">
-              <CPagination aria-label={`Paginación de ${tipoUsuario}`} size="sm" className="mb-0">
-                <CPaginationItem
-                  type="button"
-                  disabled={paginaSegura === 1}
-                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                >
-                  Anterior
-                </CPaginationItem>
-                {paginasVisibles.map((pagina) => (
-                  <CPaginationItem
-                    type="button"
-                    key={pagina}
-                    active={pagina === paginaSegura}
-                    onClick={() => setPaginaActual(pagina)}
-                  >
-                    {pagina}
-                  </CPaginationItem>
-                ))}
-                <CPaginationItem
-                  type="button"
-                  disabled={paginaSegura === totalPaginas}
-                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                >
-                  Siguiente
-                </CPaginationItem>
-              </CPagination>
-              <div className="accesos-table__pagination-info">
-                <span>
-                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}
-                </span>
-                <CFormSelect
-                  size="sm"
-                  className="w-auto"
-                  aria-label="Registros por página"
-                  value={registrosPorPagina}
-                  onChange={(event) => {
-                    setRegistrosPorPagina(Number(event.target.value))
-                    setPaginaActual(1)
-                  }}
-                >
-                  <option value={10}>10</option>
-                  <option value={15}>15</option>
-                  <option value={25}>25</option>
-                </CFormSelect>
-              </div>
-            </div>
-          )}
+          <Paginacion
+            page={paginaActual}
+            limit={registrosPorPagina}
+            total={totalRegistros}
+            totalPaginas={totalPaginas}
+            etiqueta={tipoUsuario}
+            onCambiarPagina={setPaginaActual}
+            onCambiarLimite={(cantidad) => {
+              setRegistrosPorPagina(cantidad)
+              setPaginaActual(1)
+            }}
+          />
         </div>
       )}
 

@@ -63,6 +63,14 @@ const Estudiantes = () => {
     padreTutorSeleccionado,
     buscarPadreTutor,
     asignarPadreTutor,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = useEstudiantes()
 
   const { feedback1, ejecutarHabilitarUsuario } = useHabilitarUsuario()
@@ -86,6 +94,14 @@ const Estudiantes = () => {
     cargando: cargandoPreinscripciones,
     limpiarFeedback: limpiarFeedbackPreinscripciones,
     solicitudEnProceso,
+    paginaActual: paginaActualPreinscripciones,
+    setPaginaActual: setPaginaActualPreinscripciones,
+    registrosPorPagina: registrosPorPaginaPreinscripciones,
+    setRegistrosPorPagina: setRegistrosPorPaginaPreinscripciones,
+    totalRegistros: totalPreinscripciones,
+    totalPaginas: totalPaginasPreinscripciones,
+    filtrosColumna: filtrosPreinscripciones,
+    setFiltrosColumna: setFiltrosPreinscripciones,
   } = usePreinscripciones()
 
   useEffect(() => {
@@ -227,13 +243,21 @@ const Estudiantes = () => {
             aceptarSolicitud={abrirAprobacion}
             solicitudEnProceso={solicitudEnProceso}
             cargando={cargandoPreinscripciones}
+            paginaActual={paginaActualPreinscripciones}
+            setPaginaActual={setPaginaActualPreinscripciones}
+            registrosPorPagina={registrosPorPaginaPreinscripciones}
+            setRegistrosPorPagina={setRegistrosPorPaginaPreinscripciones}
+            totalRegistros={totalPreinscripciones}
+            totalPaginas={totalPaginasPreinscripciones}
+            filtrosColumna={filtrosPreinscripciones}
+            setFiltrosColumna={setFiltrosPreinscripciones}
           />
         </>
       ) : (
         <EstudianteTable
           cargando={cargando}
           crearInscripcion={crearInscripcion}
-          cantidadPreinscripciones={preinscripciones.length}
+          cantidadPreinscripciones={totalPreinscripciones}
           onRegistrarEstudiante={() => setModalRegistroVisible(true)}
           onVerPreinscripciones={() => setMostrarPreinscripciones(true)}
           cursos={cursos}
@@ -254,6 +278,14 @@ const Estudiantes = () => {
           mostrarCursosPorEstudiante={mostrarCursosPorEstudiante}
           seleccionados={seleccionados}
           ejecutarHabilitarUsuario={ejecutarHabilitarUsuario}
+          paginaActual={paginaActual}
+          setPaginaActual={setPaginaActual}
+          registrosPorPagina={registrosPorPagina}
+          setRegistrosPorPagina={setRegistrosPorPagina}
+          totalRegistros={totalRegistros}
+          totalPaginas={totalPaginas}
+          filtrosColumna={filtrosColumna}
+          setFiltrosColumna={setFiltrosColumna}
         />
       )}
       <CModal

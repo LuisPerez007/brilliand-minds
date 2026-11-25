@@ -1,17 +1,47 @@
 import dataBase from '../db/dataBase.js'
 import bcrypt from 'bcryptjs'
 import { postUsuario } from '../models/modelsUsuarios/crearUsuario.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const getProfesor = async (req, res) => {
   try {
-    const dataBaseProfesores = await dataBase.query(`
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { profesor, ci, telefono, email, especialidad, registro, estado } = req.query
+
+    const condiciones = []
+    const valores = []
+    const agregar = (sql, valor) => {
+      valores.push(valor)
+      condiciones.push(sql.replace('?', `$${valores.length}`))
+    }
+
+    if (profesor?.trim()) agregar('(pro.nombre || \' \' || pro.a_paterno || \' \' || COALESCE(pro.a_materno, \'\')) ILIKE ?', `%${profesor.trim()}%`)
+    if (ci?.trim()) agregar('pro.ci::text ILIKE ?', `%${ci.trim()}%`)
+    if (telefono?.trim()) agregar('pro.telefono::text ILIKE ?', `%${telefono.trim()}%`)
+    if (email?.trim()) agregar('pro.email ILIKE ?', `%${email.trim()}%`)
+    if (especialidad?.trim()) agregar('pro.especialidad ILIKE ?', `%${especialidad.trim()}%`)
+    if (registro?.trim()) agregar('pro.fecha_registro::date = ?::date', registro.trim())
+    if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+
+    const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
+
+    const totalResult = await dataBase.query(`
+      SELECT COUNT(*)
+      FROM profesor pro
+      JOIN usuarios usu ON usu.id_usuarios = pro.id_usuario
+      ${where}`, valores)
+    const total = parseInt(totalResult.rows[0].count, 10)
+
+    const dataResult = await dataBase.query(`
       SELECT pro.*, usu.estado, usu.id_usuarios AS id_cuenta
       FROM profesor pro
       JOIN usuarios usu ON usu.id_usuarios = pro.id_usuario
-      ORDER BY fecha_registro DESC
-      `)
-    console.log(dataBaseProfesores.rows)
-    res.json(dataBaseProfesores.rows)
+      ${where}
+      ORDER BY pro.fecha_registro DESC, pro.id_profesor DESC
+      LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+    [...valores, limit, offset])
+
+    res.json(armarRespuestaPaginada(dataResult.rows, total, page, limit))
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: 'Error del Servidor POSTGRES' })

@@ -1,4 +1,5 @@
 import { obtenerDeudasEstudiante, crearInscripcionAunCurso, obtenerCalificacionesDelEstudiante, obtenerCursosNoInscritosDelEstudiante, obtenerCursosParaEstudiante, obtenerEstudiante } from '../../models/modelsGestionEstudiante/cursosEstudiante/obtenerCursosEstudiante.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../../utils/paginacion.js'
 
 export const getMostrarDeudasEstudiante = async (req, res) => {
   try {
@@ -38,8 +39,9 @@ export const getMostrarCalificaionesDelEstudiante = async (req, res) => {
 export const getMostrarCursosNoInscritosDelEstudiante = async (req, res) => {
   try {
     const idUsuario = req.user.id
-    const informe = await obtenerCursosNoInscritosDelEstudiante(idUsuario)
-    return res.status(200).json({ datos: informe.rows })
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await obtenerCursosNoInscritosDelEstudiante(idUsuario, { limit, offset })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error interno servidor' })

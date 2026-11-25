@@ -27,6 +27,14 @@ const Administradores = () => {
     accionEnProceso,
     cargando,
     limpiarEdicion,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = useAdministradores()
 
   const guardarAdministrador = async (event) => {
@@ -75,6 +83,14 @@ const Administradores = () => {
         activarAdministradorPorId={activarAdministradorPorId}
         accionEnProceso={accionEnProceso}
         cargando={cargando}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
       <CModal
         visible={modalVisible}

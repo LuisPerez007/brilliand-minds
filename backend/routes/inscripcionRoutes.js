@@ -5,7 +5,7 @@ import {
   deleteInscripcionPorId,
   mostrarInscripcionPorEstudiante,
   getInscripciones, getInscripcionesPorCurso, getInscripcionesPorProfesor, postInscripciones
-} from '../controllers/inscripcioncontroller.js'
+} from '../controllers/inscripcionController.js'
 import { validarInscripcion } from '../middlewares/inscripcionValidacion/inscripcionValidator.js'
 import { validarCampos } from '../middlewares/validarCampos/validarCampos.js'
 import { getMostrarRecibos, postRegistrarRecibos, getControlDePagosEstudiante, putMarcarInscripcionComoPagada } from '../controllers/controlDePagosEstudiante.js'

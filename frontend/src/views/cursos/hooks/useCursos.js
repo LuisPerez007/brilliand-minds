@@ -1,5 +1,10 @@
-import { getCursos, postCursos, putCursos, deleteCursos } from '../../../services/cursosService'
-import { useEffect, useRef, useState } from 'react'
+import {
+  getCursosPaginado,
+  postCursos,
+  putCursos,
+  deleteCursos,
+} from '../../../services/cursosService'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getProfesor } from '../../../services/profesorService'
 import { capitalizarTexto } from '../../utils/capitalizarTexto'
 
@@ -31,39 +36,65 @@ const useCursos = () => {
   const [cursos, setCursos] = useState([])
   const [cargando, setCargando] = useState(true)
 
-  const cargarCursos = async () => {
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    curso: '',
+    profesor: '',
+    descripcion: '',
+    duracion: '',
+    precio: '',
+    cupos: '',
+    inicio: '',
+    fin: '',
+    estado: 'Activo',
+  })
+
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
+  const cargarCursos = useCallback(async () => {
     try {
-      const res = await getCursos()
-      setCursos(res.data)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const res = await getCursosPaginado(params)
+      const { datos, paginacion } = res.data
+      setCursos(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error('Error al obtener cursos', error)
       mostrarFeedback('Error al obtener cursos', 'danger')
+    } finally {
+      setCargando(false)
     }
-  }
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
 
-  /// cargando los cursos para que se pueda seleeccionar
+  useEffect(() => {
+    const temporizador = setTimeout(cargarCursos, 300)
+    return () => clearTimeout(temporizador)
+  }, [cargarCursos])
+
   const [profesor, setProfesor] = useState([])
 
   useEffect(() => {
     let componenteActivo = true
-    setCargando(true)
-
-    Promise.allSettled([getCursos(), getProfesor()]).then((resultados) => {
-      if (!componenteActivo) return
-      if (resultados[0].status === 'fulfilled') {
-        setCursos(resultados[0].value.data)
-      } else {
-        console.error('Error al obtener cursos', resultados[0].reason)
-        mostrarFeedback('Error al obtener cursos', 'danger')
-      }
-      if (resultados[1].status === 'fulfilled') {
-        setProfesor(resultados[1].value.data)
-      } else {
-        console.error(resultados[1].reason)
-      }
-      setCargando(false)
-    })
-
+    getProfesor()
+      .then((res) => {
+        if (componenteActivo) setProfesor(res.data)
+      })
+      .catch((error) => console.error(error))
     return () => {
       componenteActivo = false
     }
@@ -287,6 +318,14 @@ const useCursos = () => {
     accionEnProceso,
     cargando,
     limpiarFeedback: () => setFeedback(null),
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }
 export default useCursos

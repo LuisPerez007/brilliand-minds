@@ -15,6 +15,7 @@ import {
   actualizarPasswordUsuario,
   esSuperAdministrador
 } from '../models/modelsGestionAdministradores/crudAdministradores.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 const mensajesDuplicado = {
   usuarios_email_key: 'Ya existe un usuario registrado con ese correo electrónico.',
@@ -47,8 +48,9 @@ const soloSuperAdministrador = async (req, res) => {
 export const getAdministradores = async (req, res) => {
   if (!(await soloSuperAdministrador(req, res))) return
   try {
-    const dataBaseAdministradores = await obtenerAdministradores()
-    res.json(dataBaseAdministradores.rows)
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await obtenerAdministradores({ limit, offset, filtros: req.query })
+    res.json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: 'error del servidor POSTGRES' })

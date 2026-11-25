@@ -1,14 +1,15 @@
 import { listarCalificacionesEvaluacion } from '../../models/modelsGestionProfesor/cursosCalificacion/listarCalificacionesEvaluacion.js'
 import { obtenerCursosEvaluacion } from '../../models/modelsGestionProfesor/cursosCalificacion/obtenerCursosEvaluacion.js'
 import { actualizarEvaluacion, crearEvaluacion, eliminarEvaluacion, obtenerEvaluacionCurso } from '../../models/modelsGestionProfesor/cursosCalificacion/obtenerEvaluacionCurso.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../../utils/paginacion.js'
 
 export const getListarCalificacionesEvaluacion = async (req, res) => {
   try {
     const idUsuario = req.user.id
     const { idCurso, idEvaluacion } = req.params
-    console.log(`idUsuario: ${idUsuario}  idCurso: ${idCurso} idEvaluacion: ${idEvaluacion}`)
-    const data = await listarCalificacionesEvaluacion(idUsuario, idCurso, idEvaluacion)
-    return res.status(200).json({ datos: data.rows })
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await listarCalificacionesEvaluacion(idUsuario, idCurso, idEvaluacion, { limit, offset })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error del servidor' })

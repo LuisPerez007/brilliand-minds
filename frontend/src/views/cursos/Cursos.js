@@ -27,6 +27,15 @@ const Cursos = () => {
     limpiarFeedback,
     accionEnProceso,
     cargarCursos,
+    cargando,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = useCursos()
 
   const registrarCurso = async (event) => {
@@ -68,6 +77,16 @@ const Cursos = () => {
         confirmarEliminacion={confirmarEliminacion}
         accionEnProceso={accionEnProceso}
         cargarCursos={cargarCursos}
+        profesores={profesor}
+        cargando={cargando}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
       <CModal
         visible={modalVisible}

@@ -2,6 +2,7 @@ import dataBase from '../db/dataBase.js'
 import { mostrarCursos, mostrarCursosPorVencer } from '../models/modelsCursos/mostrarCurso.js'
 import { crearCursos } from '../models/modelsCursos/crearCursos.js'
 import { actualizarCurso } from '../models/modelsCursos/actualizarCursos.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const getMostrarCursosPorVencer = async (req, res) => {
   try {
@@ -17,15 +18,15 @@ export const getMostrarCursosPorVencer = async (req, res) => {
 }
 
 export const getCursos = async (req, res) => {
-  console.log('mostrando cursos')
   try {
     if (!req.user || req.user.role !== 'administrador') {
       return res.status(403).json({ message: 'Acceso denegado. Solo los administradores pueden acceder a esta información.' })
     }
-    const dataBaseCursos = await mostrarCursos()
-    res.json(dataBaseCursos)
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await mostrarCursos({ limit, offset, filtros: req.query })
+    res.json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
-    console.error(error, 'error al obtener estudiante')
+    console.error(error, 'error al obtener cursos')
     res.status(500).json({ error: 'Error del servidor POSTGRES' })
   }
 }

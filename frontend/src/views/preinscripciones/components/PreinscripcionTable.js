@@ -2,6 +2,7 @@ import '../../../scss/contenedorStyles/contenedores.scss'
 import '../../../scss/textoStyles/textos.scss'
 import '../../../scss/formaStyles/selectStyle.scss'
 import '../../../scss/formaStyles/buttonStyle.scss'
+import Paginacion from '../../../components/Paginacion'
 import {
   CButton,
   CButtonGroup,
@@ -29,11 +30,16 @@ const PreinscripcionTable = ({
   onVolver,
   solicitudEnProceso,
   cargando,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtrosColumna,
+  setFiltrosColumna,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Pendiente' })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
   const normalizarTexto = (texto) =>
     String(texto || '')
       .normalize('NFD')
@@ -47,74 +53,7 @@ const PreinscripcionTable = ({
     return 'otro'
   }
   const estadosPreinscripcion = ['Pendiente', 'Rechazada']
-  const preinscripcionesFiltradas = preinscripciones.filter((preIns) => {
-    const noEsAprobada = obtenerVarianteEstado(preIns.estado) !== 'aprobada'
-    const coincideEstado =
-      !filtrosColumna.estado ||
-      normalizarTexto(preIns.estado || 'pendiente') === normalizarTexto(filtrosColumna.estado)
-    const coincideFechaSolicitud =
-      !filtrosColumna.solicitud ||
-      (() => {
-        const fecha = new Date(preIns.fecha_solicitud)
-        if (Number.isNaN(fecha.getTime())) return false
-        const anio = fecha.getFullYear()
-        const mes = String(fecha.getMonth() + 1).padStart(2, '0')
-        const dia = String(fecha.getDate()).padStart(2, '0')
-        return `${anio}-${mes}-${dia}` === filtrosColumna.solicitud
-      })()
-    const coincideSolicitante = normalizarTexto(preIns.nombre).includes(
-      normalizarTexto(filtrosColumna.solicitante),
-    )
-    const coincideCi = normalizarTexto(preIns.ci).includes(normalizarTexto(filtrosColumna.ci))
-    const coincideColegio = normalizarTexto(preIns.colegio).includes(
-      normalizarTexto(filtrosColumna.colegio),
-    )
-    const coincideDireccion = normalizarTexto(preIns.direccion).includes(
-      normalizarTexto(filtrosColumna.direccion),
-    )
-    const coincideTelefono = normalizarTexto(preIns.telefono).includes(
-      normalizarTexto(filtrosColumna.telefono),
-    )
-    const coincideEmail = normalizarTexto(preIns.email).includes(
-      normalizarTexto(filtrosColumna.email),
-    )
-
-    return (
-      noEsAprobada &&
-      coincideEstado &&
-      coincideFechaSolicitud &&
-      coincideSolicitante &&
-      coincideCi &&
-      coincideColegio &&
-      coincideDireccion &&
-      coincideTelefono &&
-      coincideEmail
-    )
-  })
-  const totalFiltrado = preinscripcionesFiltradas.length
-  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
-  const indiceInicial = (paginaActual - 1) * registrosPorPagina
-  const preinscripcionesPagina = preinscripcionesFiltradas.slice(
-    indiceInicial,
-    indiceInicial + registrosPorPagina,
-  )
-  const paginaInicial = Math.max(1, paginaActual - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
-
-  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
-  if (filtrosPrevios !== filtrosColumna) {
-    setFiltrosPrevios(filtrosColumna)
-    setPaginaActual(1)
-  }
-
-  const ultimaPagina = Math.max(1, totalPaginas)
-  if (paginaActual > ultimaPagina) {
-    setPaginaActual(ultimaPagina)
-  }
+  const hayFiltros = Object.values(filtrosColumna).some((valor) => valor && valor !== 'Pendiente')
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -175,9 +114,8 @@ const PreinscripcionTable = ({
           </h2>
           <div className="preinscripcion-table__section-summary">
             <p className="bm-section-card-description mb-0">
-              {preinscripciones.length} solicitud
-              {preinscripciones.length === 1 ? '' : 'es'} registrada
-              {preinscripciones.length === 1 ? '' : 's'}
+              {totalRegistros} solicitud{totalRegistros === 1 ? '' : 'es'} encontrada
+              {totalRegistros === 1 ? '' : 's'}
             </p>
             <CButton
               color="secondary"
@@ -193,7 +131,7 @@ const PreinscripcionTable = ({
     >
       {cargando ? (
         <LoadingState label="Cargando preinscripciones..." />
-      ) : preinscripciones.length === 0 ? (
+      ) : preinscripciones.length === 0 && !hayFiltros ? (
         <EmptyState
           title="No hay preinscripciones pendientes"
           description="Las nuevas solicitudes aparecerán aquí."
@@ -217,14 +155,14 @@ const PreinscripcionTable = ({
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {preinscripcionesFiltradas.length === 0 ? (
+              {preinscripciones.length === 0 ? (
                 <CTableRow>
                   <CTableDataCell colSpan={9} className="table-preinscripcion__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                preinscripcionesPagina.map((preIns) => (
+                preinscripciones.map((preIns) => (
                   <CTableRow key={preIns.id} className="table-preinscripcion__row">
                     <CTableDataCell className="table-preinscripcion__cell">
                       <span
@@ -274,7 +212,10 @@ const PreinscripcionTable = ({
                         <CButton
                           color="danger"
                           variant="outline"
-                          disabled={Boolean(solicitudEnProceso)}
+                          disabled={
+                            Boolean(solicitudEnProceso) ||
+                            obtenerVarianteEstado(preIns.estado) === 'rechazada'
+                          }
                           onClick={() => rechazarSolicitud(preIns.id)}
                           className="preinscripcion-table__action"
                         >
@@ -283,6 +224,8 @@ const PreinscripcionTable = ({
                             <>
                               <CSpinner size="sm" className="me-1" /> Procesando
                             </>
+                          ) : obtenerVarianteEstado(preIns.estado) === 'rechazada' ? (
+                            'Rechazada'
                           ) : (
                             'Rechazar'
                           )}
@@ -294,58 +237,18 @@ const PreinscripcionTable = ({
               )}
             </CTableBody>
           </CTable>
-          {totalFiltrado > 0 && (
-            <div className="d-flex flex-column align-items-center gap-2 mt-3">
-              <CPagination
-                aria-label="Paginación de solicitudes"
-                size="sm"
-                className="mb-0 flex-wrap justify-content-center"
-              >
-                <CPaginationItem
-                  disabled={paginaActual === 1}
-                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                >
-                  Anterior
-                </CPaginationItem>
-                {paginasVisibles.map((pagina) => (
-                  <CPaginationItem
-                    key={pagina}
-                    active={pagina === paginaActual}
-                    onClick={() => setPaginaActual(pagina)}
-                  >
-                    {pagina}
-                  </CPaginationItem>
-                ))}
-                <CPaginationItem
-                  disabled={paginaActual === totalPaginas}
-                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                >
-                  Siguiente
-                </CPaginationItem>
-              </CPagination>
-              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
-                <span>
-                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
-                  solicitudes
-                </span>
-                <CFormSelect
-                  size="sm"
-                  className="w-auto text-body"
-                  aria-label="Registros por página"
-                  value={registrosPorPagina}
-                  onChange={(event) => {
-                    setRegistrosPorPagina(Number(event.target.value))
-                    setPaginaActual(1)
-                  }}
-                >
-                  <option value={10}>10 por página</option>
-                  <option value={15}>15 por página</option>
-                  <option value={25}>25 por página</option>
-                </CFormSelect>
-              </div>
-            </div>
-          )}
+          <Paginacion
+            page={paginaActual}
+            limit={registrosPorPagina}
+            total={totalRegistros}
+            totalPaginas={totalPaginas}
+            etiqueta="solicitudes"
+            onCambiarPagina={setPaginaActual}
+            onCambiarLimite={(cantidad) => {
+              setRegistrosPorPagina(cantidad)
+              setPaginaActual(1)
+            }}
+          />
         </div>
       )}
     </SectionCard>

@@ -39,17 +39,33 @@ export const obtenerCalificacionesDelEstudiante = (idCurso, idUsuario) => {
   return informe
 }
 
-export const obtenerCursosNoInscritosDelEstudiante = async (idUsuario) => {
-  const informe = await dataBase.query(`
-  SELECT cur.id_curso, cur.nombre AS materia, cur.descripcion, cur.fecha_creacion, (cur.fecha_creacion + cur.duracion) as fecha_fin, cur.duracion, cur.costo, cur.cupo_total
-  FROM curso cur
-  WHERE cur.id_curso NOT IN (
-  SELECT ins.id_curso
-  FROM inscripcion ins
-  JOIN estudiante est ON est.id_estudiante = ins.id_estudiante
-  WHERE est.id_usuario = $1
-  )`, [idUsuario])
-  return informe
+export const obtenerCursosNoInscritosDelEstudiante = async (idUsuario, { limit, offset }) => {
+  const totalResult = await dataBase.query(`
+    SELECT COUNT(*)
+    FROM curso cur
+    WHERE cur.id_curso NOT IN (
+      SELECT ins.id_curso
+      FROM inscripcion ins
+      JOIN estudiante est ON est.id_estudiante = ins.id_estudiante
+      WHERE est.id_usuario = $1
+    )`, [idUsuario])
+
+  const dataResult = await dataBase.query(`
+    SELECT cur.id_curso, cur.nombre AS materia, cur.descripcion, cur.fecha_creacion, (cur.fecha_creacion + cur.duracion) as fecha_fin, cur.duracion, cur.costo, cur.cupo_total
+    FROM curso cur
+    WHERE cur.id_curso NOT IN (
+      SELECT ins.id_curso
+      FROM inscripcion ins
+      JOIN estudiante est ON est.id_estudiante = ins.id_estudiante
+      WHERE est.id_usuario = $1
+    )
+    ORDER BY cur.fecha_creacion DESC, cur.id_curso DESC
+    LIMIT $2 OFFSET $3`, [idUsuario, limit, offset])
+
+  return {
+    filas: dataResult.rows,
+    total: parseInt(totalResult.rows[0].count, 10)
+  }
 }
 
 export const crearInscripcionAunCurso = async (idEstudiante, idCurso) => {

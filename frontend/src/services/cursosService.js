@@ -1,6 +1,10 @@
 import api from '../api/api'
 
-export const getCursos = async () => await api.get('/admin/cursos')
+export const getCursosPaginado = async (params) => await api.get('/admin/cursos', { params })
+export const getCursos = async () => {
+  const res = await api.get('/admin/cursos', { params: { todos: true } })
+  return { ...res, data: res.data.datos }
+}
 export const getCursosPorVencer = async () => await api.get('/admin/cursos/por-vencer')
 
 export const postCursos = async (data) => await api.post('/admin/cursos', data)

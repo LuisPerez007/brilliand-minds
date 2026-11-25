@@ -1,10 +1,37 @@
 import dataBase from '../../db/dataBase.js'
 
-export const obtenerPadresTutors = async () => {
-  const informe = await dataBase.query(`
+export const obtenerPadresTutors = async ({ limit, offset, filtros = {} } = {}) => {
+  const { id, nombre, ci, telefono, direccion, estado } = filtros
+
+  const condiciones = []
+  const valores = []
+  const agregar = (sql, valor) => {
+    valores.push(valor)
+    condiciones.push(sql.replace('?', `$${valores.length}`))
+  }
+
+  if (id?.trim()) agregar('id_tutor::text ILIKE ?', `%${id.trim()}%`)
+  if (nombre?.trim()) agregar('(nombre || \' \' || a_paterno || \' \' || COALESCE(a_materno, \'\')) ILIKE ?', `%${nombre.trim()}%`)
+  if (ci?.trim()) agregar('ci::text ILIKE ?', `%${ci.trim()}%`)
+  if (telefono?.trim()) agregar('telefono::text ILIKE ?', `%${telefono.trim()}%`)
+  if (direccion?.trim()) agregar('direccion ILIKE ?', `%${direccion.trim()}%`)
+  if (estado?.trim()) agregar('estado = ?', estado.trim())
+
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
+
+  const totalResult = await dataBase.query(`SELECT COUNT(*) FROM padre_tutor ${where}`, valores)
+
+  const dataResult = await dataBase.query(`
     SELECT * FROM padre_tutor
-    ORDER BY id_tutor DESC`)
-  return informe
+    ${where}
+    ORDER BY id_tutor DESC
+    LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+  [...valores, limit, offset])
+
+  return {
+    filas: dataResult.rows,
+    total: parseInt(totalResult.rows[0].count, 10)
+  }
 }
 
 export const registrarPadreTutor = async (data) => {

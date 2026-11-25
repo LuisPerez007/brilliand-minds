@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  obtenerAdministradores,
+  obtenerAdministradoresPaginado,
   registrarAdministrador,
   actualizarAdministrador,
   darBajaAdministrador,
@@ -66,23 +66,50 @@ export const useAdministradores = () => {
 
   useEffect(() => () => clearTimeout(temporizadorFeedback.current), [])
 
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    administrador: '',
+    ci: '',
+    telefono: '',
+    email: '',
+    registro: '',
+    estado: 'Activo',
+  })
+
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const cargarAdministradores = useCallback(async () => {
     try {
-      const data = await obtenerAdministradores()
-      setAdministradores(data)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const { datos, paginacion } = await obtenerAdministradoresPaginado(params)
+      setAdministradores(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(error)
       mostrarFeedback('Error al obtener datos', 'danger')
-    }
-  }, [])
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setCargando(true)
-      await cargarAdministradores()
+    } finally {
       setCargando(false)
     }
-    fetchData()
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
+
+  useEffect(() => {
+    const temporizador = setTimeout(cargarAdministradores, 300)
+    return () => clearTimeout(temporizador)
   }, [cargarAdministradores])
 
   const mensajeDeError = (error, porDefecto) => {
@@ -311,5 +338,13 @@ export const useAdministradores = () => {
     accionEnProceso,
     cargando,
     limpiarEdicion,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

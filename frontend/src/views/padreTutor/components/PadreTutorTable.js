@@ -22,6 +22,7 @@ import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
 import { useEffect, useState } from 'react'
 import { EmptyState, LoadingState, SectionCard, StatusBadge } from '../../../components'
+import Paginacion from '../../../components/Paginacion'
 
 const PadreTutorTable = ({
   padresTutores,
@@ -33,11 +34,17 @@ const PadreTutorTable = ({
   confirmarEliminacion,
   accionEnProceso,
   cargando,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtrosColumna,
+  setFiltrosColumna,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+
   const obtenerNombreCompleto = (padreTutor) =>
     [
       padreTutor.nombre,
@@ -46,64 +53,10 @@ const PadreTutorTable = ({
     ]
       .filter(Boolean)
       .join(' ')
-  const normalizarTexto = (texto) =>
-    String(texto || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  const estadosDisponibles = [
-    ...new Set(padresTutores.map((padreTutor) => padreTutor.estado || 'Sin estado')),
-  ]
-  const padresTutoresFiltrados = padresTutores.filter((padreTutor) => {
-    const coincideId = String(padreTutor.id_tutor ?? '').includes(filtrosColumna.id || '')
-    const coincideNombre = normalizarTexto(obtenerNombreCompleto(padreTutor)).includes(
-      normalizarTexto(filtrosColumna.nombre),
-    )
-    const coincideCi = normalizarTexto(padreTutor.ci).includes(normalizarTexto(filtrosColumna.ci))
-    const coincideTelefono = normalizarTexto(padreTutor.telefono).includes(
-      normalizarTexto(filtrosColumna.telefono),
-    )
-    const coincideDireccion = normalizarTexto(padreTutor.direccion).includes(
-      normalizarTexto(filtrosColumna.direccion),
-    )
-    const coincideEstado =
-      !filtrosColumna.estado ||
-      normalizarTexto(padreTutor.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
 
-    return (
-      coincideId &&
-      coincideNombre &&
-      coincideCi &&
-      coincideTelefono &&
-      coincideDireccion &&
-      coincideEstado
-    )
-  })
-  const padresTutoresVisibles = padresTutoresFiltrados
-  const totalFiltrado = padresTutoresVisibles.length
-  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
-  const indiceInicial = (paginaActual - 1) * registrosPorPagina
-  const padresTutoresPagina = padresTutoresVisibles.slice(
-    indiceInicial,
-    indiceInicial + registrosPorPagina,
-  )
-  const paginaInicial = Math.max(1, paginaActual - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
+  const estadosDisponibles = ['Activo', 'Inactivo']
 
-  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
-  if (filtrosPrevios !== filtrosColumna) {
-    setFiltrosPrevios(filtrosColumna)
-    setPaginaActual(1)
-  }
-
-  const ultimaPagina = Math.max(1, totalPaginas)
-  if (paginaActual > ultimaPagina) {
-    setPaginaActual(ultimaPagina)
-  }
+  const hayFiltros = Object.values(filtrosColumna).some((valor) => valor && valor !== 'Activo')
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -164,8 +117,8 @@ const PadreTutorTable = ({
           </h2>
           <div className="tutor-table__section-summary">
             <p className="bm-section-card-description mb-0">
-              {padresTutores.length} padre{padresTutores.length === 1 ? '' : 's'} o tutor
-              {padresTutores.length === 1 ? '' : 'es'} en el sistema
+              {totalRegistros} padre{totalRegistros === 1 ? '' : 's'} o tutor
+              {totalRegistros === 1 ? '' : 'es'} encontrado{totalRegistros === 1 ? '' : 's'}
             </p>
             <CButton color="primary" onClick={onRegistrarPadreTutor} className="tutor-page__cta">
               Registrar Padre o Tutor
@@ -176,7 +129,7 @@ const PadreTutorTable = ({
     >
       {cargando ? (
         <LoadingState label="Cargando padres y tutores..." />
-      ) : padresTutores.length === 0 ? (
+      ) : padresTutores.length === 0 && !hayFiltros ? (
         <EmptyState
           title="No hay padres o tutores registrados"
           description="Los registros que agregues aparecerán aquí."
@@ -198,14 +151,14 @@ const PadreTutorTable = ({
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {padresTutoresVisibles.length === 0 ? (
+              {padresTutores.length === 0 ? (
                 <CTableRow>
                   <CTableDataCell colSpan={7} className="table-tutor__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                padresTutoresPagina.map((padreTutor) => (
+                padresTutores.map((padreTutor) => (
                   <CTableRow key={padreTutor.id_tutor} className="table-tutor__row">
                     <CTableDataCell className="table-tutor__cell text-body-secondary">
                       #{padreTutor.id_tutor}
@@ -250,58 +203,18 @@ const PadreTutorTable = ({
               )}
             </CTableBody>
           </CTable>
-          {totalFiltrado > 0 && (
-            <div className="d-flex flex-column align-items-center gap-2 mt-3">
-              <CPagination
-                aria-label="Paginación de padres y tutores"
-                size="sm"
-                className="mb-0 flex-wrap justify-content-center"
-              >
-                <CPaginationItem
-                  disabled={paginaActual === 1}
-                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                >
-                  Anterior
-                </CPaginationItem>
-                {paginasVisibles.map((pagina) => (
-                  <CPaginationItem
-                    key={pagina}
-                    active={pagina === paginaActual}
-                    onClick={() => setPaginaActual(pagina)}
-                  >
-                    {pagina}
-                  </CPaginationItem>
-                ))}
-                <CPaginationItem
-                  disabled={paginaActual === totalPaginas}
-                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                >
-                  Siguiente
-                </CPaginationItem>
-              </CPagination>
-              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
-                <span>
-                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
-                  padres o tutores
-                </span>
-                <CFormSelect
-                  size="sm"
-                  className="w-auto text-body"
-                  aria-label="Registros por página"
-                  value={registrosPorPagina}
-                  onChange={(event) => {
-                    setRegistrosPorPagina(Number(event.target.value))
-                    setPaginaActual(1)
-                  }}
-                >
-                  <option value={10}>10 por página</option>
-                  <option value={15}>15 por página</option>
-                  <option value={25}>25 por página</option>
-                </CFormSelect>
-              </div>
-            </div>
-          )}
+          <Paginacion
+            page={paginaActual}
+            limit={registrosPorPagina}
+            total={totalRegistros}
+            totalPaginas={totalPaginas}
+            etiqueta="padres o tutores"
+            onCambiarPagina={setPaginaActual}
+            onCambiarLimite={(cantidad) => {
+              setRegistrosPorPagina(cantidad)
+              setPaginaActual(1)
+            }}
+          />
         </div>
       )}
 

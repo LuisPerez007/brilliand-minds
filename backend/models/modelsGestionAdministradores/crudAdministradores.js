@@ -1,15 +1,43 @@
 import dataBase from '../../db/dataBase.js'
 
-// Todas las funciones aceptan un `db` opcional (por defecto el pool).
-// Para transacciones, pasar el `client` obtenido con dataBase.connect().
+export const obtenerAdministradores = async ({ limit, offset, filtros = {} } = {}, db = dataBase) => {
+  const { administrador, ci, telefono, email, registro, estado } = filtros
 
-export const obtenerAdministradores = async (db = dataBase) => {
-  const informe = await db.query(`
+  const condiciones = []
+  const valores = []
+  const agregar = (sql, valor) => {
+    valores.push(valor)
+    condiciones.push(sql.replace('?', `$${valores.length}`))
+  }
+
+  if (administrador?.trim()) agregar('(adm.nombre || \' \' || adm.a_paterno || \' \' || COALESCE(adm.a_materno, \'\')) ILIKE ?', `%${administrador.trim()}%`)
+  if (ci?.trim()) agregar('adm.ci::text ILIKE ?', `%${ci.trim()}%`)
+  if (telefono?.trim()) agregar('adm.telefono::text ILIKE ?', `%${telefono.trim()}%`)
+  if (email?.trim()) agregar('adm.email ILIKE ?', `%${email.trim()}%`)
+  if (registro?.trim()) agregar('adm.fecha_registro::date = ?::date', registro.trim())
+  if (estado?.trim()) agregar('usu.estado = ?', estado.trim())
+
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''
+
+  const totalResult = await db.query(`
+    SELECT COUNT(*)
+    FROM administradores adm
+    JOIN usuarios usu ON usu.id_usuarios = adm.id_usuarios
+    ${where}`, valores)
+
+  const dataResult = await db.query(`
     SELECT adm.*, usu.estado, usu.id_usuarios AS id_cuenta
     FROM administradores adm
     JOIN usuarios usu ON usu.id_usuarios = adm.id_usuarios
-    ORDER BY adm.fecha_registro DESC`)
-  return informe
+    ${where}
+    ORDER BY adm.fecha_registro DESC, adm.id_administrador DESC
+    LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+  [...valores, limit, offset])
+
+  return {
+    filas: dataResult.rows,
+    total: parseInt(totalResult.rows[0].count, 10)
+  }
 }
 
 export const registrarAdministrador = async (data, db = dataBase) => {

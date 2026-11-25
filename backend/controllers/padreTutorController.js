@@ -1,13 +1,15 @@
 import { obtenerPadresTutors, registrarPadreTutor, actualizarPadreTutor } from '../models/modelsPadreTutor/crudPadreTutor.js'
 import dataBase from '../db/dataBase.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const getPadresTutors = async (req, res) => {
   try {
     if (!req.user || req.user.role !== 'administrador') {
       return res.status(403).json({ message: 'Acceso denegado. Solo los administradores pueden acceder a esta información.' })
     }
-    const padresTutors = await obtenerPadresTutors()
-    return res.status(200).json(padresTutors.rows)
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await obtenerPadresTutors({ limit, offset, filtros: req.query })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error interno del servidor' })

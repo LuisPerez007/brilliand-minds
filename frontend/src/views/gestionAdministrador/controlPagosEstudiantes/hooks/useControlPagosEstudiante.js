@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
-  getControlDePagosParaLosEstudiante,
+  getControlDePagosPaginado,
   postRegistrarRecibos,
   putMarcarInscripcionPagada,
 } from '../../../../services/controlPagosParaEstudiantes'
@@ -22,32 +22,63 @@ export const useControlPagosEstudiante = () => {
   const [listaEstudiantesNoPagados, setListaEstudiantesNoPagados] = useState([])
   const [padresTutores, setPadresTutores] = useState([])
   const [estudiantes, setEstudiantes] = useState([])
-  const cargarEstudiantesNoPagados = async () => {
+  // ---- paginación y filtros (se envían al backend) ----
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    inscripcion: '',
+    estudiante: '',
+    ci: '',
+    direccion: '',
+    telefono: '',
+    curso: '',
+    costo: '',
+    estado: 'PENDIENTE',
+  })
+
+  // al cambiar un filtro siempre volvemos a la página 1
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
+  const cargarEstudiantesNoPagados = useCallback(async () => {
     try {
-      const informe = await getControlDePagosParaLosEstudiante()
-      setListaEstudiantesNoPagados(informe.data?.datos)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+      params.estado = 'PENDIENTE'
+
+      const informe = await getControlDePagosPaginado(params)
+      const { datos, paginacion } = informe.data
+      setListaEstudiantesNoPagados(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(error)
       const mensaje = error.response?.data?.message || 'Error interno del servidor'
       mostrarFeedback(mensaje, 'danger')
     }
-  }
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
+
+  useEffect(() => {
+    const temporizador = setTimeout(cargarEstudiantesNoPagados, 300)
+    return () => clearTimeout(temporizador)
+  }, [cargarEstudiantesNoPagados])
 
   useEffect(() => {
     let componenteActivo = true
 
-    Promise.allSettled([
-      getControlDePagosParaLosEstudiante(),
-      getMostrandoPadresTutores(),
-      getEstudiantes(),
-    ]).then(([resultadoPagos, resultadoPadresTutores, resultadoEstudiantes]) => {
-      if (componenteActivo) {
-        if (resultadoPagos.status === 'fulfilled') {
-          setListaEstudiantesNoPagados(resultadoPagos.value.data?.datos || [])
-        } else {
-          console.error(resultadoPagos.reason)
-          mostrarFeedback('Error al obtener pagos pendientes', 'danger')
-        }
+    Promise.allSettled([getMostrandoPadresTutores(), getEstudiantes()]).then(
+      ([resultadoPadresTutores, resultadoEstudiantes]) => {
+        if (!componenteActivo) return
         if (resultadoPadresTutores.status === 'fulfilled') {
           setPadresTutores(resultadoPadresTutores.value.data || [])
         } else {
@@ -60,8 +91,8 @@ export const useControlPagosEstudiante = () => {
           console.error(resultadoEstudiantes.reason)
           mostrarFeedback('No se pudieron cargar los datos de estudiantes', 'warning')
         }
-      }
-    })
+      },
+    )
 
     return () => {
       componenteActivo = false
@@ -146,5 +177,13 @@ export const useControlPagosEstudiante = () => {
     feedback,
     pagoEnProceso,
     limpiarFeedback: () => setFeedback(null),
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

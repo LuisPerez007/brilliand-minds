@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Paginacion from '../../../components/Paginacion'
 import {
   CAlert,
   CBadge,
@@ -55,49 +56,23 @@ const EstudianteTable = ({
   mostrarCursosPorEstudiante,
   seleccionados,
   ejecutarHabilitarUsuario,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtrosColumna,
+  setFiltrosColumna,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({
-    estudiante: '',
-    ci: '',
-    colegio: '',
-    telefono: '',
-    email: '',
-    registro: '',
-    estado: 'Activo',
-  })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
-  const normalizarTexto = (texto) =>
-    String(texto || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
+
   const obtenerNombreCompleto = (estudiante) =>
     [estudiante.nombre, estudiante.a_paterno, estudiante.a_materno].filter(Boolean).join(' ')
 
-  const estadosDisponibles = Array.from(
-    new Set(
-      estudiantes
-        .map((estudiante) => estudiante.estado || 'Sin estado')
-        .filter((estado) => estado && estado !== 'Sin estado'),
-    ),
-  ).sort()
+  const estadosDisponibles = ['Activo', 'Inactivo']
 
-  const coincideTexto = (valor, filtro) => {
-    if (!filtro) return true
-    return normalizarTexto(valor).includes(normalizarTexto(filtro))
-  }
-
-  const coincideFecha = (valor, filtro) => {
-    if (!filtro) return true
-    if (!valor) return false
-
-    const fecha = new Date(valor)
-    if (Number.isNaN(fecha.getTime())) return false
-
-    return fecha.toISOString().slice(0, 10) === filtro
-  }
+  const hayFiltros = Object.values(filtrosColumna).some((valor) => valor && valor !== 'Activo')
 
   const renderFilterHeader = (campo, etiqueta, tipo = 'text', opciones = []) => {
     const isOpen = filtroAbierto === campo
@@ -158,53 +133,6 @@ const EstudianteTable = ({
       </CTableHeaderCell>
     )
   }
-
-  const estudiantesFiltrados = estudiantes.filter((estudiante) => {
-    const cumpleEstudiante = coincideTexto(
-      obtenerNombreCompleto(estudiante),
-      filtrosColumna.estudiante,
-    )
-    const cumpleCi = coincideTexto(estudiante.ci, filtrosColumna.ci)
-    const cumpleColegio = coincideTexto(estudiante.colegio, filtrosColumna.colegio)
-    const cumpleTelefono = coincideTexto(estudiante.telefono, filtrosColumna.telefono)
-    const cumpleEmail = coincideTexto(estudiante.email, filtrosColumna.email)
-    const cumpleRegistro = coincideFecha(estudiante.fecha_registro, filtrosColumna.registro)
-    const cumpleEstado =
-      !filtrosColumna.estado || (estudiante.estado || 'Sin estado') === filtrosColumna.estado
-
-    return (
-      cumpleEstudiante &&
-      cumpleCi &&
-      cumpleColegio &&
-      cumpleTelefono &&
-      cumpleEmail &&
-      cumpleRegistro &&
-      cumpleEstado
-    )
-  })
-  const estudiantesVisibles = estudiantesFiltrados
-  const totalFiltrado = estudiantesVisibles.length
-  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
-  const indiceInicial = (paginaActual - 1) * registrosPorPagina
-  const estudiantesPagina = estudiantesVisibles.slice(
-    indiceInicial,
-    indiceInicial + registrosPorPagina,
-  )
-  const paginaInicial = Math.max(1, paginaActual - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
-
-  useEffect(() => {
-    setPaginaActual(1)
-  }, [filtrosColumna])
-
-  useEffect(() => {
-    const ultimaPagina = Math.max(1, totalPaginas)
-    setPaginaActual((pagina) => (pagina > ultimaPagina ? ultimaPagina : pagina))
-  }, [totalPaginas])
 
   const [deudaEncontrada, setDeudaEncontrada] = useState(null)
   const [deudasPendientesEstudiante, setDeudasPendientesEstudiante] = useState([])
@@ -572,7 +500,7 @@ const EstudianteTable = ({
               <p className="bm-section-card-description mb-0">
                 {cargando
                   ? 'Consultando lista de estudiantes...'
-                  : `${estudiantes.length} estudiante${estudiantes.length === 1 ? '' : 's'} en el sistema`}
+                  : `${totalRegistros} estudiante${totalRegistros === 1 ? '' : 's'} encontrado${totalRegistros === 1 ? '' : 's'}`}
               </p>
               <div className="estudiante-toolbar__actions">
                 <CButton
@@ -600,7 +528,7 @@ const EstudianteTable = ({
       >
         {cargando ? (
           <LoadingState label="Cargando estudiantes..." />
-        ) : estudiantes.length === 0 ? (
+        ) : estudiantes.length === 0 && !hayFiltros ? (
           <EmptyState
             title="No hay estudiantes registrados"
             description="Los estudiantes que agregues aparecerán aquí."
@@ -626,17 +554,17 @@ const EstudianteTable = ({
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {estudiantesVisibles.length === 0 ? (
+                {estudiantes.length === 0 ? (
                   <CTableRow>
                     <CTableDataCell colSpan={9} className="table-estudiante__empty-results">
                       No se encontraron coincidencias
                     </CTableDataCell>
                   </CTableRow>
                 ) : (
-                  estudiantesPagina.map((est, index) => (
+                  estudiantes.map((est, index) => (
                     <CTableRow key={est.id_estudiante} className="table-estudiante__row">
                       <CTableDataCell className="text-body-secondary table-estudiante__cell">
-                        #{indiceInicial + index + 1}
+                        #{(paginaActual - 1) * registrosPorPagina + index + 1}
                       </CTableDataCell>
                       <CTableDataCell className="table-estudiante__cell">
                         <strong>
@@ -719,58 +647,18 @@ const EstudianteTable = ({
                 )}
               </CTableBody>
             </CTable>
-            {totalFiltrado > 0 && (
-              <div className="d-flex flex-column align-items-center gap-2 mt-3">
-                <CPagination
-                  aria-label="Paginación de estudiantes"
-                  size="sm"
-                  className="mb-0 flex-wrap justify-content-center"
-                >
-                  <CPaginationItem
-                    disabled={paginaActual === 1}
-                    onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                  >
-                    Anterior
-                  </CPaginationItem>
-                  {paginasVisibles.map((pagina) => (
-                    <CPaginationItem
-                      key={pagina}
-                      active={pagina === paginaActual}
-                      onClick={() => setPaginaActual(pagina)}
-                    >
-                      {pagina}
-                    </CPaginationItem>
-                  ))}
-                  <CPaginationItem
-                    disabled={paginaActual === totalPaginas}
-                    onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                  >
-                    Siguiente
-                  </CPaginationItem>
-                </CPagination>
-                <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
-                  <span>
-                    Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                    {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
-                    estudiantes
-                  </span>
-                  <CFormSelect
-                    size="sm"
-                    className="w-auto text-body"
-                    aria-label="Registros por página"
-                    value={registrosPorPagina}
-                    onChange={(event) => {
-                      setRegistrosPorPagina(Number(event.target.value))
-                      setPaginaActual(1)
-                    }}
-                  >
-                    <option value={10}>10 por página</option>
-                    <option value={15}>15 por página</option>
-                    <option value={25}>25 por página</option>
-                  </CFormSelect>
-                </div>
-              </div>
-            )}
+            <Paginacion
+              page={paginaActual}
+              limit={registrosPorPagina}
+              total={totalRegistros}
+              totalPaginas={totalPaginas}
+              etiqueta="estudiantes"
+              onCambiarPagina={setPaginaActual}
+              onCambiarLimite={(cantidad) => {
+                setRegistrosPorPagina(cantidad)
+                setPaginaActual(1)
+              }}
+            />
           </div>
         )}
       </SectionCard>

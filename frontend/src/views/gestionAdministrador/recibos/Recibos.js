@@ -1,30 +1,30 @@
-import { useState } from 'react'
 import { CCard, CCardBody, CCol, CFormInput, CRow } from '@coreui/react'
 import RecibosTable from './componets/RecibosTable'
 import { useRecibos } from './hooks/useRecibos.js'
 
 const Recibos = () => {
-  const { recibos } = useRecibos()
-  const [searchTerm, setSearchTerm] = useState('')
-  const normalizarTexto = (texto) =>
-    String(texto || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  const recibosFiltrados = recibos.filter((recibo) => {
-    console.log(`recibo: ${JSON.stringify(recibo, null, 2)}`)
-    return (
-      normalizarTexto(recibo.padre_tutor).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(recibo.padre_ci).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(recibo.monto_pagado).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(recibo.estudiante).includes(normalizarTexto(searchTerm)) ||
-      normalizarTexto(recibo.curso).includes(normalizarTexto(searchTerm))
-    )
-  })
-  const dineroRecaudado = recibos.reduce(
-    (total, recibo) => total + parseFloat(recibo.monto_pagado),
-    0,
-  )
+  const {
+    cargando,
+    searchTerm,
+    cambiarBusqueda,
+    padreSeleccionado,
+    seleccionarPadre,
+    volverAlResumen,
+    grupos,
+    recibosPadre,
+    totales,
+    resumenDetalle,
+    filtrosResumen,
+    cambiarFiltrosResumen,
+    filtrosDetalle,
+    cambiarFiltrosDetalle,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+  } = useRecibos()
 
   return (
     <div className="recibos-page__container">
@@ -36,9 +36,9 @@ const Recibos = () => {
             </CCol>
             <CCol md={6}>
               <div className="recibos-page__totals">
-                <span className="recibos-badge">total de recibos: {recibos.length}</span>
+                <span className="recibos-badge">total de recibos: {totales.recibos}</span>
                 <span className="recibos-badge recibos-badge--accent">
-                  Dinero recaudado: ${dineroRecaudado.toFixed(2)}
+                  Dinero recaudado: ${Number(totales.recaudado || 0).toFixed(2)}
                 </span>
               </div>
             </CCol>
@@ -48,11 +48,30 @@ const Recibos = () => {
                 type="text"
                 placeholder="Buscar por CI del padre o tutor"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => cambiarBusqueda(e.target.value)}
               />
             </CCol>
           </CRow>
-          <RecibosTable recibos={recibosFiltrados} searchTerm={searchTerm} />
+          <RecibosTable
+            cargando={cargando}
+            searchTerm={searchTerm}
+            padreSeleccionado={padreSeleccionado}
+            onSeleccionarPadre={seleccionarPadre}
+            onVolver={volverAlResumen}
+            grupos={grupos}
+            recibosPadre={recibosPadre}
+            resumenDetalle={resumenDetalle}
+            filtrosResumen={filtrosResumen}
+            setFiltrosResumen={cambiarFiltrosResumen}
+            filtrosDetalle={filtrosDetalle}
+            setFiltrosDetalle={cambiarFiltrosDetalle}
+            paginaActual={paginaActual}
+            setPaginaActual={setPaginaActual}
+            registrosPorPagina={registrosPorPagina}
+            setRegistrosPorPagina={setRegistrosPorPagina}
+            totalRegistros={totalRegistros}
+            totalPaginas={totalPaginas}
+          />
         </CCardBody>
       </CCard>
     </div>

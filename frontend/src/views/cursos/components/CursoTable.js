@@ -4,8 +4,6 @@ import {
   CButtonGroup,
   CFormInput,
   CFormSelect,
-  CPagination,
-  CPaginationItem,
   CModal,
   CModalBody,
   CModalFooter,
@@ -22,7 +20,8 @@ import {
 import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
 import { useEffect, useState } from 'react'
-import { SectionCard, StatusBadge } from '../../../components'
+import { SectionCard, StatusBadge, LoadingState } from '../../../components'
+import Paginacion from '../../../components/Paginacion'
 
 const CursoTable = ({
   cursos,
@@ -34,96 +33,24 @@ const CursoTable = ({
   confirmarEliminacion,
   accionEnProceso,
   cargarCursos,
+  profesores,
+  cargando,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtrosColumna,
+  setFiltrosColumna,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
-  const normalizarTexto = (texto) =>
-    String(texto || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
+
   const profesoresDisponibles = [
-    ...new Set(cursos.map((curso) => curso.profesor_nombre || 'Sin asignar')),
+    ...new Set((profesores || []).map((prof) => `${prof.nombre} ${prof.a_paterno}`)),
   ]
-  const obtenerDuracionTexto = (curso) => {
-    const unidad =
-      curso.duracion && typeof curso.duracion === 'object' ? Object.keys(curso.duracion)[0] : null
-    const valor = unidad ? curso.duracion[unidad] : null
-    const unidades = {
-      days: 'días',
-      hours: 'horas',
-      months: 'meses',
-      weeks: 'semanas',
-    }
-    return valor ? `${valor} ${unidades[unidad] || unidad}` : 'Sin duración'
-  }
-  const coincideFecha = (valor, filtro) => {
-    if (!filtro) return true
-    const fecha = new Date(valor)
-    if (Number.isNaN(fecha.getTime())) return false
-    const anio = fecha.getFullYear()
-    const mes = String(fecha.getMonth() + 1).padStart(2, '0')
-    const dia = String(fecha.getDate()).padStart(2, '0')
-    return `${anio}-${mes}-${dia}` === filtro
-  }
-  const cursosFiltrados = cursos.filter((curso) => {
-    const coincideCurso = normalizarTexto(curso.nombre).includes(
-      normalizarTexto(filtrosColumna.curso),
-    )
-    const coincideProfesor =
-      !filtrosColumna.profesor ||
-      normalizarTexto(curso.profesor_nombre || 'Sin asignar') ===
-        normalizarTexto(filtrosColumna.profesor)
-    const coincideDescripcion = normalizarTexto(curso.descripcion || 'Sin descripción').includes(
-      normalizarTexto(filtrosColumna.descripcion),
-    )
-    const coincideDuracion = normalizarTexto(obtenerDuracionTexto(curso)).includes(
-      normalizarTexto(filtrosColumna.duracion),
-    )
-    const coincidePrecio = String(curso.costo ?? '').includes(filtrosColumna.precio || '')
-    const coincideCupos = String(curso.cupo_total ?? '').includes(filtrosColumna.cupos || '')
-    const coincideInicio = coincideFecha(curso.fecha_creacion, filtrosColumna.inicio)
-    const coincideFin = coincideFecha(curso.fecha_fin, filtrosColumna.fin)
-    const coincideEstado =
-      !filtrosColumna.estado ||
-      normalizarTexto(curso.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
 
-    return (
-      coincideCurso &&
-      coincideProfesor &&
-      coincideDescripcion &&
-      coincideDuracion &&
-      coincidePrecio &&
-      coincideCupos &&
-      coincideInicio &&
-      coincideFin &&
-      coincideEstado
-    )
-  })
-  const cursosVisibles = cursosFiltrados
-  const totalFiltrado = cursosVisibles.length
-  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
-  const indiceInicial = (paginaActual - 1) * registrosPorPagina
-  const cursosPagina = cursosVisibles.slice(indiceInicial, indiceInicial + registrosPorPagina)
-  const paginaInicial = Math.max(1, paginaActual - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
-
-  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
-  if (filtrosPrevios !== filtrosColumna) {
-    setFiltrosPrevios(filtrosColumna)
-    setPaginaActual(1)
-  }
-
-  const ultimaPagina = Math.max(1, totalPaginas)
-  if (paginaActual > ultimaPagina) {
-    setPaginaActual(ultimaPagina)
-  }
+  const hayFiltros = Object.values(filtrosColumna).some((valor) => valor && valor !== 'Activo')
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -186,7 +113,8 @@ const CursoTable = ({
         <h2 className="bm-section-card-title mb-3 text-center">Cursos Registrados</h2>
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
           <p className="bm-section-card-description mb-0">
-            {cursos.length} curso{cursos.length === 1 ? '' : 's'} en el sistema
+            {totalRegistros} curso{totalRegistros === 1 ? '' : 's'} encontrado
+            {totalRegistros === 1 ? '' : 's'}
           </p>
 
           <CButton color="primary" onClick={onRegistrarCurso} className="cursos-page__cta">
@@ -194,7 +122,9 @@ const CursoTable = ({
           </CButton>
         </div>
       </div>
-      {cursos.length === 0 ? (
+      {cargando ? (
+        <LoadingState label="Cargando cursos..." />
+      ) : cursos.length === 0 && !hayFiltros ? (
         <div className="bm-table-empty">
           <strong>No hay cursos registrados</strong>
           <span>Los cursos que agregues aparecerán aquí.</span>
@@ -222,14 +152,14 @@ const CursoTable = ({
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {cursosVisibles.length === 0 ? (
+              {cursos.length === 0 ? (
                 <CTableRow>
                   <CTableDataCell colSpan={11} className="table-curso__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                cursosPagina.map((curs, index) => {
+                cursos.map((curs, index) => {
                   const unidad =
                     curs.duracion && typeof curs.duracion === 'object'
                       ? Object.keys(curs.duracion)[0]
@@ -245,7 +175,7 @@ const CursoTable = ({
                   return (
                     <CTableRow key={curs.id_curso} className="table-curso__row">
                       <CTableDataCell className="table-curso__cell text-body-secondary">
-                        #{indiceInicial + index + 1}
+                        #{(paginaActual - 1) * registrosPorPagina + index + 1}
                       </CTableDataCell>
                       <CTableDataCell className="table-curso__cell">
                         <strong>{curs.nombre}</strong>
@@ -309,58 +239,18 @@ const CursoTable = ({
               )}
             </CTableBody>
           </CTable>
-          {totalFiltrado > 0 && (
-            <div className="d-flex flex-column align-items-center gap-2 mt-3">
-              <CPagination
-                aria-label="Paginación de cursos"
-                size="sm"
-                className="mb-0 flex-wrap justify-content-center"
-              >
-                <CPaginationItem
-                  disabled={paginaActual === 1}
-                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                >
-                  Anterior
-                </CPaginationItem>
-                {paginasVisibles.map((pagina) => (
-                  <CPaginationItem
-                    key={pagina}
-                    active={pagina === paginaActual}
-                    onClick={() => setPaginaActual(pagina)}
-                  >
-                    {pagina}
-                  </CPaginationItem>
-                ))}
-                <CPaginationItem
-                  disabled={paginaActual === totalPaginas}
-                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                >
-                  Siguiente
-                </CPaginationItem>
-              </CPagination>
-              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
-                <span>
-                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
-                  cursos
-                </span>
-                <CFormSelect
-                  size="sm"
-                  className="w-auto text-body"
-                  aria-label="Registros por página"
-                  value={registrosPorPagina}
-                  onChange={(event) => {
-                    setRegistrosPorPagina(Number(event.target.value))
-                    setPaginaActual(1)
-                  }}
-                >
-                  <option value={10}>10 por página</option>
-                  <option value={15}>15 por página</option>
-                  <option value={25}>25 por página</option>
-                </CFormSelect>
-              </div>
-            </div>
-          )}
+          <Paginacion
+            page={paginaActual}
+            limit={registrosPorPagina}
+            total={totalRegistros}
+            totalPaginas={totalPaginas}
+            etiqueta="cursos"
+            onCambiarPagina={setPaginaActual}
+            onCambiarLimite={(cantidad) => {
+              setRegistrosPorPagina(cantidad)
+              setPaginaActual(1)
+            }}
+          />
         </div>
       )}
       <CModal

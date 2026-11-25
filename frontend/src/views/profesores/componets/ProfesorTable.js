@@ -22,6 +22,7 @@ import CIcon from '@coreui/icons-react'
 import { cilFilter, cilSearch } from '@coreui/icons'
 import { useEffect, useState } from 'react'
 import { SectionCard, StatusBadge, LoadingState, EmptyState } from '../../../components'
+import Paginacion from '../../../components/Paginacion'
 
 const ProfesorTable = ({
   profesor,
@@ -35,57 +36,19 @@ const ProfesorTable = ({
   cargando,
   ejecutarHabilitarUsuario,
   cargarProfesor,
+  paginaActual,
+  setPaginaActual,
+  registrosPorPagina,
+  setRegistrosPorPagina,
+  totalRegistros,
+  totalPaginas,
+  filtrosColumna,
+  setFiltrosColumna,
 }) => {
   const [filtroAbierto, setFiltroAbierto] = useState(null)
-  const [filtrosColumna, setFiltrosColumna] = useState({ estado: 'Activo' })
-  const [paginaActual, setPaginaActual] = useState(1)
-  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
-  const obtenerNombreCompleto = (profe) =>
-    [profe.nombre, profe.a_paterno, profe.a_materno].filter(Boolean).join(' ')
-  const normalizarTexto = (texto) =>
-    String(texto || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  const estadosProfesor = [...new Set(profesor.map((profe) => profe.estado || 'Sin estado'))]
-  const profesoresFiltrados = profesor.filter((profe) => {
-    const coincideProfesor = normalizarTexto(obtenerNombreCompleto(profe)).includes(
-      normalizarTexto(filtrosColumna.profesor),
-    )
-    const coincideCi = normalizarTexto(profe.ci).includes(normalizarTexto(filtrosColumna.ci))
-    const coincideTelefono = normalizarTexto(profe.telefono).includes(
-      normalizarTexto(filtrosColumna.telefono),
-    )
-    const coincideEmail = normalizarTexto(profe.email).includes(
-      normalizarTexto(filtrosColumna.email),
-    )
-    const coincideEspecialidad = normalizarTexto(profe.especialidad).includes(
-      normalizarTexto(filtrosColumna.especialidad),
-    )
-    const coincideRegistro =
-      !filtrosColumna.registro ||
-      (() => {
-        const fecha = new Date(profe.fecha_registro)
-        if (Number.isNaN(fecha.getTime())) return false
-        const anio = fecha.getFullYear()
-        const mes = String(fecha.getMonth() + 1).padStart(2, '0')
-        const dia = String(fecha.getDate()).padStart(2, '0')
-        return `${anio}-${mes}-${dia}` === filtrosColumna.registro
-      })()
-    const coincideEstado =
-      !filtrosColumna.estado ||
-      normalizarTexto(profe.estado || 'Sin estado') === normalizarTexto(filtrosColumna.estado)
+  const estadosProfesor = ['Activo', 'Inactivo']
 
-    return (
-      coincideProfesor &&
-      coincideCi &&
-      coincideTelefono &&
-      coincideEmail &&
-      coincideEspecialidad &&
-      coincideRegistro &&
-      coincideEstado
-    )
-  })
+  const hayFiltros = Object.values(filtrosColumna).some((valor) => valor && valor !== 'Activo')
 
   const actualizarFiltroColumna = (columna, valor) => {
     setFiltrosColumna((filtrosActuales) => ({ ...filtrosActuales, [columna]: valor }))
@@ -137,32 +100,6 @@ const ProfesorTable = ({
     </CTableHeaderCell>
   )
 
-  const profesoresVisibles = profesoresFiltrados
-  const totalFiltrado = profesoresVisibles.length
-  const totalPaginas = Math.ceil(totalFiltrado / registrosPorPagina)
-  const indiceInicial = (paginaActual - 1) * registrosPorPagina
-  const profesoresPagina = profesoresVisibles.slice(
-    indiceInicial,
-    indiceInicial + registrosPorPagina,
-  )
-  const paginaInicial = Math.max(1, paginaActual - 2)
-  const paginaFinal = Math.min(totalPaginas, paginaActual + 2)
-  const paginasVisibles = Array.from(
-    { length: Math.max(0, paginaFinal - paginaInicial + 1) },
-    (_, index) => paginaInicial + index,
-  )
-
-  const [filtrosPrevios, setFiltrosPrevios] = useState(filtrosColumna)
-  if (filtrosPrevios !== filtrosColumna) {
-    setFiltrosPrevios(filtrosColumna)
-    setPaginaActual(1)
-  }
-
-  const ultimaPagina = Math.max(1, totalPaginas)
-  if (paginaActual > ultimaPagina) {
-    setPaginaActual(ultimaPagina)
-  }
-
   return (
     <SectionCard
       actions={
@@ -172,7 +109,8 @@ const ProfesorTable = ({
           </h2>
           <div className="profesor-table__section-summary">
             <p className="bm-section-card-description mb-0">
-              {profesor.length} profesor{profesor.length === 1 ? '' : 'es'} en el sistema
+              {totalRegistros} profesor{totalRegistros === 1 ? '' : 'es'} encontrado
+              {totalRegistros === 1 ? '' : 's'}
             </p>
             <CButton color="primary" onClick={onRegistrarProfesor} className="profesores-page__cta">
               Registrar Profesor
@@ -183,7 +121,7 @@ const ProfesorTable = ({
     >
       {cargando ? (
         <LoadingState label="Cargando profesores..." />
-      ) : profesor.length === 0 ? (
+      ) : profesor.length === 0 && !hayFiltros ? (
         <EmptyState
           title="No hay profesores registrados"
           description="Los profesores que agregues aparecerán aquí."
@@ -209,17 +147,17 @@ const ProfesorTable = ({
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              {profesoresVisibles.length === 0 ? (
+              {profesor.length === 0 ? (
                 <CTableRow>
                   <CTableDataCell colSpan={9} className="table-profesor__empty-results">
                     No se encontraron coincidencias
                   </CTableDataCell>
                 </CTableRow>
               ) : (
-                profesoresPagina.map((profe, index) => (
+                profesor.map((profe, index) => (
                   <CTableRow key={profe.id_profesor} className="table-profesor__row">
                     <CTableDataCell className="table-profesor__cell text-body-secondary">
-                      #{indiceInicial + index + 1}
+                      #{(paginaActual - 1) * registrosPorPagina + index + 1}
                     </CTableDataCell>
                     <CTableDataCell className="table-profesor__cell">
                       <strong>
@@ -285,58 +223,18 @@ const ProfesorTable = ({
               )}
             </CTableBody>
           </CTable>
-          {totalFiltrado > 0 && (
-            <div className="d-flex flex-column align-items-center gap-2 mt-3">
-              <CPagination
-                aria-label="Paginación de profesores"
-                size="sm"
-                className="mb-0 flex-wrap justify-content-center"
-              >
-                <CPaginationItem
-                  disabled={paginaActual === 1}
-                  onClick={() => setPaginaActual((pagina) => Math.max(1, pagina - 1))}
-                >
-                  Anterior
-                </CPaginationItem>
-                {paginasVisibles.map((pagina) => (
-                  <CPaginationItem
-                    key={pagina}
-                    active={pagina === paginaActual}
-                    onClick={() => setPaginaActual(pagina)}
-                  >
-                    {pagina}
-                  </CPaginationItem>
-                ))}
-                <CPaginationItem
-                  disabled={paginaActual === totalPaginas}
-                  onClick={() => setPaginaActual((pagina) => Math.min(totalPaginas, pagina + 1))}
-                >
-                  Siguiente
-                </CPaginationItem>
-              </CPagination>
-              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 text-body-secondary">
-                <span>
-                  Mostrando {Math.min(indiceInicial + 1, totalFiltrado)}-
-                  {Math.min(indiceInicial + registrosPorPagina, totalFiltrado)} de {totalFiltrado}{' '}
-                  profesores
-                </span>
-                <CFormSelect
-                  size="sm"
-                  className="w-auto text-body"
-                  aria-label="Registros por página"
-                  value={registrosPorPagina}
-                  onChange={(event) => {
-                    setRegistrosPorPagina(Number(event.target.value))
-                    setPaginaActual(1)
-                  }}
-                >
-                  <option value={10}>10 por página</option>
-                  <option value={15}>15 por página</option>
-                  <option value={25}>25 por página</option>
-                </CFormSelect>
-              </div>
-            </div>
-          )}
+          <Paginacion
+            page={paginaActual}
+            limit={registrosPorPagina}
+            total={totalRegistros}
+            totalPaginas={totalPaginas}
+            etiqueta="profesores"
+            onCambiarPagina={setPaginaActual}
+            onCambiarLimite={(cantidad) => {
+              setRegistrosPorPagina(cantidad)
+              setPaginaActual(1)
+            }}
+          />
         </div>
       )}
       <CModal

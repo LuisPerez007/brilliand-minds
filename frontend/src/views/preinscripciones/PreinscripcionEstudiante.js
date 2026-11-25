@@ -32,6 +32,14 @@ const PreinscripcionEstudiante = () => {
     cargando,
     limpiarFeedback,
     solicitudEnProceso,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna,
   } = usePreinscripciones()
   const {
     padresTutores,
@@ -122,6 +130,14 @@ const PreinscripcionEstudiante = () => {
         aceptarSolicitud={abrirModalAprobacion}
         solicitudEnProceso={solicitudEnProceso}
         cargando={cargando}
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        registrosPorPagina={registrosPorPagina}
+        setRegistrosPorPagina={setRegistrosPorPagina}
+        totalRegistros={totalRegistros}
+        totalPaginas={totalPaginas}
+        filtrosColumna={filtrosColumna}
+        setFiltrosColumna={setFiltrosColumna}
       />
       <CModal
         visible={Boolean(solicitudParaAprobar)}

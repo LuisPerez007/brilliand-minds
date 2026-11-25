@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   deleteEliminarPadreTutor,
   getMostrandoPadresTutores,
+  getPadresTutoresPaginado,
   postRegistroPadreTutor,
   putActualizarPadreTutor,
 } from '../../../services/padreTutorService'
 import { capitalizarTexto } from '../../utils/capitalizarTexto'
 
-export const usePadreTutor = () => {
+export const usePadreTutor = ({ paginado = false } = {}) => {
   const [padresTutores, setPadresTutores] = useState([])
   const [cargando, setCargando] = useState(true)
   const [feedback, setFeedback] = useState(null)
@@ -27,6 +28,24 @@ export const usePadreTutor = () => {
   const [errores, setErrores] = useState({})
   const [padreTutorCreado, setPadreTutorCreado] = useState(null)
 
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    id: '',
+    nombre: '',
+    ci: '',
+    telefono: '',
+    direccion: '',
+    estado: 'Activo',
+  })
+
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const mostrarFeedback = (message, color = 'success') => {
     setFeedback({ message, color })
     setTimeout(() => setFeedback(null), 4000)
@@ -34,26 +53,42 @@ export const usePadreTutor = () => {
 
   const cargarPadresTutores = useCallback(async () => {
     try {
-      const informe = await getMostrandoPadresTutores()
-      setPadresTutores(informe.data)
-      return informe.data
+      if (!paginado) {
+        const informe = await getMostrandoPadresTutores()
+        setPadresTutores(informe.data)
+        return informe.data
+      }
+
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const res = await getPadresTutoresPaginado(params)
+      const { datos, paginacion } = res.data
+      setPadresTutores(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
+      return datos
     } catch (error) {
       console.error(error)
       mostrarFeedback(
         error.response?.data?.message || 'Error al cargar los padres y tutores',
         'danger',
       )
-    }
-  }, [])
-
-  useEffect(() => {
-    const cargar = async () => {
-      setCargando(true)
-      await cargarPadresTutores()
+    } finally {
       setCargando(false)
     }
-    cargar()
-  }, [cargarPadresTutores])
+  }, [paginado, paginaActual, registrosPorPagina, filtrosColumna])
+
+  useEffect(() => {
+    const temporizador = setTimeout(cargarPadresTutores, paginado ? 300 : 0)
+    return () => clearTimeout(temporizador)
+  }, [cargarPadresTutores, paginado])
 
   const validarFormulario = () => {
     const nuevosErrores = {}
@@ -219,5 +254,13 @@ export const usePadreTutor = () => {
     confirmarEliminacion,
     padreTutorCreado,
     cargarPadresTutores,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

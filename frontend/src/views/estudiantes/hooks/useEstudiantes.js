@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   deleteEstudiantes,
-  getEstudiantes,
+  getEstudiantesPaginado,
   postEstudiantes,
   putEstudiantes,
 } from '../../../services/estudiantesService'
@@ -106,41 +106,75 @@ export const useEstudiantes = () => {
   const [ciPadreTutorBusqueda, setCiPadreTutorBusqueda] = useState('')
   const [padreTutorSeleccionado, setPadreTutorSeleccionado] = useState(null)
 
+  // ---- paginación y filtros (se envían al backend) ----
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    estudiante: '',
+    ci: '',
+    colegio: '',
+    telefono: '',
+    email: '',
+    registro: '',
+    estado: 'Activo',
+  })
+
+  // al cambiar un filtro siempre volvemos a la página 1
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const cargarEstudiantes = async () => {
     try {
-      const res = await getEstudiantes()
-      setEstudiantes(res.data)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const res = await getEstudiantesPaginado(params)
+      const { datos, paginacion } = res.data
+      setEstudiantes(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      // si eliminamos el último registro de la última página, retrocedemos
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(`error al obtener estudiantes`, error)
       mostrarFeedback('Error al obtener estudiantes', 'danger')
+    } finally {
+      setCargando(false)
     }
   }
 
+  // vuelve a pedir datos cuando cambia la página, el tamaño o un filtro
+  useEffect(() => {
+    const temporizador = setTimeout(cargarEstudiantes, 300)
+    return () => clearTimeout(temporizador)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
+
+  // cursos y padres/tutores (listas completas para selects y búsqueda por CI)
   useEffect(() => {
     let componenteActivo = true
-    setCargando(true)
 
-    Promise.allSettled([getEstudiantes(), getCursos(), getMostrandoPadresTutores()]).then(
-      (resultados) => {
-        if (!componenteActivo) return
-        if (resultados[0].status === 'fulfilled') {
-          setEstudiantes(resultados[0].value.data)
-        } else {
-          console.error(`error al obtener estudiantes`, resultados[0].reason)
-          mostrarFeedback('Error al obtener estudiantes', 'danger')
-        }
-        if (resultados[1].status === 'fulfilled') {
-          setCursos(resultados[1].value.data)
-        }
-        if (resultados[2].status === 'fulfilled') {
-          setPadresTutores(resultados[2].value.data)
-        } else {
-          console.error('error al obtener padres y tutores', resultados[2].reason)
-          mostrarFeedback('Error al obtener padres y tutores', 'danger')
-        }
-        setCargando(false)
-      },
-    )
+    Promise.allSettled([getCursos(), getMostrandoPadresTutores()]).then((resultados) => {
+      if (!componenteActivo) return
+      if (resultados[0].status === 'fulfilled') {
+        setCursos(resultados[0].value.data)
+      }
+      if (resultados[1].status === 'fulfilled') {
+        setPadresTutores(resultados[1].value.data)
+      } else {
+        console.error('error al obtener padres y tutores', resultados[1].reason)
+        mostrarFeedback('Error al obtener padres y tutores', 'danger')
+      }
+    })
 
     return () => {
       componenteActivo = false
@@ -452,5 +486,13 @@ export const useEstudiantes = () => {
     padreTutorSeleccionado,
     buscarPadreTutor,
     asignarPadreTutor,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

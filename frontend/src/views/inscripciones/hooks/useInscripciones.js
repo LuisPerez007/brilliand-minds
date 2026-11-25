@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import {
   deleteInscripcionPorId,
-  getInscripciones,
+  getInscripcionesPaginado,
   getInscripcionesPorCurso,
   getInscripcionesPorProfesor,
   deleteEliminarTodasInscripcionesDelCurso,
@@ -21,19 +21,49 @@ export const useInscripciones = () => {
     }, 4000)
   }
   const [inscripciones, setInscripciones] = useState([])
+
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    inscripcion: '',
+    estudiante: '',
+    curso: '',
+    profesor: '',
+    duracion: '',
+    costo: '',
+  })
+
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const cargarInscripcion = useCallback(async () => {
     setCargando(true)
     try {
-      const respuesta = await getInscripciones()
-      console.log(respuesta.data, 'mostrando inscripciones')
-      setInscripciones(respuesta.data)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const respuesta = await getInscripcionesPaginado(params)
+      const { datos, paginacion } = respuesta.data
+      setInscripciones(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(error)
       mostrarFeedback('Error al cargar inscripciones', 'danger')
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
 
   /// CARGAR PROFESORES PARA SELECCIONAR PROFESOR
   const [profes, setProfes] = useState([])
@@ -176,7 +206,7 @@ export const useInscripciones = () => {
 
     inscripcionesPorProfesor,
     cargarInscripcionesPorProfesor,
-
+    mostrarFeedback,
     inscripciones,
     cargarInscripcion,
     eliminarInscripcionId,
@@ -187,5 +217,13 @@ export const useInscripciones = () => {
     cargando,
     feedback,
     limpiarFeedback: () => setFeedback(null),
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

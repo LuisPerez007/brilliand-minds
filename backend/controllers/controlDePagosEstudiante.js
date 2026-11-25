@@ -1,5 +1,9 @@
-import { mostrarRecibos, registrarRecibos, telefonoTutorActivo, controlPagosDeEstudiantesACursos, marcarInscripcionComoPagada, verificarRecibo } from '../models/modelsInscripcion/controlPagosDeEstudianteACursos.js'
+import {
+  mostrarRecibos, registrarRecibos, telefonoTutorActivo, controlPagosDeEstudiantesACursos, marcarInscripcionComoPagada, verificarRecibo, mostrarResumenRecibosPorPadre,
+  mostrarRecibosDePadre
+} from '../models/modelsInscripcion/controlPagosDeEstudianteACursos.js'
 import { crearTokenRecibo, obtenerIdDesdeTokenRecibo } from '../utils/tokenVerificacionRecibo.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 import { avisarPagoAN8n } from '../services/n8nWebhook.js'
 
@@ -8,8 +12,24 @@ export const getMostrarRecibos = async (req, res) => {
     if (!req.user || req.user.role !== 'administrador') {
       return res.status(403).json({ message: 'Acceso denegado. Solo los administradores pueden acceder a esta información.' })
     }
-    const informe = await mostrarRecibos()
-    return res.status(200).json({ datos: informe.rows })
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { vista } = req.query
+
+    if (vista === 'resumen') {
+      const { filas, total, totales } = await mostrarResumenRecibosPorPadre({ limit, offset, filtros: req.query })
+      return res.status(200).json({ ...armarRespuestaPaginada(filas, total, page, limit), totales })
+    }
+
+    if (vista === 'detalle') {
+      if (!req.query.grupo) {
+        return res.status(400).json({ message: 'Falta el identificador del padre o tutor' })
+      }
+      const { filas, total, resumen } = await mostrarRecibosDePadre({ limit, offset, filtros: req.query })
+      return res.status(200).json({ ...armarRespuestaPaginada(filas, total, page, limit), resumen })
+    }
+
+    const { filas, total } = await mostrarRecibos({ limit, offset })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error interno servidor' })
@@ -79,8 +99,9 @@ export const getVerificarRecibo = async (req, res) => {
 
 export const getControlDePagosEstudiante = async (req, res) => {
   try {
-    const informe = await controlPagosDeEstudiantesACursos()
-    return res.status(200).json({ datos: informe.rows })
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await controlPagosDeEstudiantesACursos({ limit, offset, filtros: req.query })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error interno servidor' })

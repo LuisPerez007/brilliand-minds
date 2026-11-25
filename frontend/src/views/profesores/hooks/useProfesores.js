@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   deleteProfesor,
-  getProfesor,
+  getProfesorPaginado,
   postProfesor,
   putProfesor,
 } from '../../../services/profesorService'
@@ -22,24 +22,52 @@ export const useProfesores = () => {
 
   const [profesor, setProfesor] = useState([])
 
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [registrosPorPagina, setRegistrosPorPagina] = useState(10)
+  const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [filtrosColumna, setFiltrosColumna] = useState({
+    profesor: '',
+    ci: '',
+    telefono: '',
+    email: '',
+    especialidad: '',
+    registro: '',
+    estado: 'Activo',
+  })
+
+  const cambiarFiltrosColumna = (actualizar) => {
+    setFiltrosColumna(actualizar)
+    setPaginaActual(1)
+  }
+
   const cargarProfesor = useCallback(async () => {
     try {
-      const res = await getProfesor()
-      console.log(res.data)
-      setProfesor(res.data)
+      const params = { page: paginaActual, limit: registrosPorPagina }
+      Object.entries(filtrosColumna).forEach(([clave, valor]) => {
+        if (valor && String(valor).trim() !== '') params[clave] = String(valor).trim()
+      })
+
+      const res = await getProfesorPaginado(params)
+      const { datos, paginacion } = res.data
+      setProfesor(datos)
+      setTotalRegistros(paginacion.total)
+      setTotalPaginas(paginacion.totalPaginas)
+
+      if (paginacion.totalPaginas > 0 && paginaActual > paginacion.totalPaginas) {
+        setPaginaActual(paginacion.totalPaginas)
+      }
     } catch (error) {
       console.error(error)
       mostrarFeedback('Error al obtener datos', 'danger')
-    }
-  }, [])
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setCargando(true)
-      await cargarProfesor()
+    } finally {
       setCargando(false)
     }
-    fetchData()
+  }, [paginaActual, registrosPorPagina, filtrosColumna])
+
+  useEffect(() => {
+    const temporizador = setTimeout(cargarProfesor, 300)
+    return () => clearTimeout(temporizador)
   }, [cargarProfesor])
 
   const valoresIniciales = {
@@ -263,5 +291,13 @@ export const useProfesores = () => {
     accionEnProceso,
     cargando,
     limpiarEdicion,
+    paginaActual,
+    setPaginaActual,
+    registrosPorPagina,
+    setRegistrosPorPagina,
+    totalRegistros,
+    totalPaginas,
+    filtrosColumna,
+    setFiltrosColumna: cambiarFiltrosColumna,
   }
 }

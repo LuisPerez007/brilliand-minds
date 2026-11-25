@@ -2,6 +2,7 @@ import { mostrarPreinscripcionEstudiante } from '../models/modelsPreInscripcion/
 import { preinscripcionAceptada } from '../models/modelsPreInscripcion/preinscripcionAceptada.js'
 import { postPreInscripciones } from '../models/modelsPreInscripcion/preInscripcionEstudiante.js'
 import { preinscripcionRechazada } from '../models/modelsPreInscripcion/preinscripcionRechazada.js'
+import { obtenerPaginacion, armarRespuestaPaginada } from '../utils/paginacion.js'
 
 export const posPreinscripcionAprobada = async (req, res) => {
   try {
@@ -33,9 +34,9 @@ export const posPreinscripcionRechazada = async (req, res) => {
 
 export const getPreinscripcionEstudiante = async (req, res) => {
   try {
-    const listaPreinscripcion = await mostrarPreinscripcionEstudiante()
-
-    return res.status(200).json(listaPreinscripcion)
+    const { page, limit, offset } = obtenerPaginacion(req.query)
+    const { filas, total } = await mostrarPreinscripcionEstudiante({ limit, offset, filtros: req.query })
+    return res.status(200).json(armarRespuestaPaginada(filas, total, page, limit))
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Error interno del servidor' })

@@ -6,7 +6,7 @@ import { useGestionAcceso } from './hooks/useGestionAcceso'
 
 const GestionAccesos = () => {
   const [rolSeleccionado, setRolSeleccionado] = useState(null)
-  const gestion = useGestionAcceso()
+  const gestion = useGestionAcceso(rolSeleccionado)
   const tablaRef = useRef(null)
 
   const gestionarRol = (idRol) => {
@@ -20,13 +20,6 @@ const GestionAccesos = () => {
       tablaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
-
-  const usuariosPorRol = {
-    docente: gestion.profesores,
-    estudiante: gestion.estudiantes,
-    administrador: gestion.administradores,
-  }
-  const usuarios = usuariosPorRol[rolSeleccionado] ?? []
 
   const conteosPorRol = {
     docente: gestion.conteos.docente,
@@ -72,7 +65,16 @@ const GestionAccesos = () => {
           <TableAccesoUsuario
             key={rolSeleccionado}
             rol={rolSeleccionado}
-            usuarios={usuarios}
+            usuarios={gestion.usuarios}
+            conteo={conteosPorRol[rolSeleccionado]}
+            paginaActual={gestion.paginaActual}
+            setPaginaActual={gestion.setPaginaActual}
+            registrosPorPagina={gestion.registrosPorPagina}
+            setRegistrosPorPagina={gestion.setRegistrosPorPagina}
+            totalRegistros={gestion.totalRegistros}
+            totalPaginas={gestion.totalPaginas}
+            filtros={gestion.filtros}
+            setFiltros={gestion.setFiltros}
             cargando={gestion.cargando}
             onDarBaja={gestion.solicitarBaja}
             onHabilitar={gestion.habilitarUsuario}
