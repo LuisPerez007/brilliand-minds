@@ -28,11 +28,7 @@ const CursoFormulario = ({
   const fechaMinima = `${fechaActual.getFullYear()}-${String(fechaActual.getMonth() + 1).padStart(2, '0')}-${String(fechaActual.getDate()).padStart(2, '0')}`
 
   return (
-    <SectionCard
-      title={editando ? 'Editar curso' : 'Registrar curso'}
-      description="Define la información académica, duración, precio y profesor responsable."
-      className="curso-form__card bm-form-card text-body"
-    >
+    <SectionCard className="curso-form__card bm-form-card text-body">
       <CForm
         onSubmit={editando ? actualizarCurso : crearCurso}
         className="curso-form__form bm-admin-form"

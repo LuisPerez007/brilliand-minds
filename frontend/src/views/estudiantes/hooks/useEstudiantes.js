@@ -423,7 +423,9 @@ export const useEstudiantes = () => {
     if (!formulario.idTutor) {
       nuevosErrores.idTutor = 'Debe asociar un padre o tutor'
     }
-    if (formulario.email && !/\S+@\S+\.\S+/.test(formulario.email)) {
+    if (!(formulario.email ?? '').trim()) {
+      nuevosErrores.email = 'El correo electrónico es obligatorio'
+    } else if (!/\S+@\S+\.\S+/.test(formulario.email)) {
       nuevosErrores.email = 'Email inválido'
     }
     setErrores(nuevosErrores)

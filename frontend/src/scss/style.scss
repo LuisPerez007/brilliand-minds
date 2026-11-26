@@ -195,6 +195,37 @@ $sidebar-width: 15rem;
 @import 'gestionAdministradorStyles/dashboard';
 @import 'gestionAdministradorStyles/Administradores';
 
+.bm-modal-registro {
+  .modal-dialog {
+    width: calc(100% - 2rem);
+    max-width: 1000px;
+  }
+
+  .modal-content {
+    width: 100%;
+  }
+
+  .bm-section-card-header {
+    display: none;
+  }
+
+  .bm-section-card {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  @media (min-width: 768px) {
+    .row > .col-md-10 {
+      width: 50%;
+    }
+
+    .row > [class*='--wide'] {
+      width: 100%;
+    }
+  }
+}
+
 .wrapper {
   width: 100%;
   padding-inline: var(--cui-sidebar-occupy-start, 0) var(--cui-sidebar-occupy-end, 0);

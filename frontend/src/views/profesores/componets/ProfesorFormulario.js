@@ -32,11 +32,7 @@ const ProfesorFormulario = ({
   }, [feedback])
 
   return (
-    <SectionCard
-      title={editando ? 'Editar profesor' : 'Registrar profesor'}
-      description="Completa los datos personales y profesionales del docente."
-      className="profesor-form__card bm-form-card text-body"
-    >
+    <SectionCard className="profesor-form__card bm-form-card text-body">
       {feedback && (
         <div ref={feedbackRef}>
           <CAlert color={feedback.color} className="mb-3">

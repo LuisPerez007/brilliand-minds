@@ -41,7 +41,7 @@ export const resolverUsuarioParaRol = async (user, connection = dataBase) => {
   const ciTxt = String(ci).trim()
 
   const existente = await connection.query(
-    'SELECT id_usuarios FROM usuarios WHERE email = $1 LIMIT 1',
+    'SELECT id_usuarios FROM usuarios WHERE LOWER(email) = LOWER($1) LIMIT 1',
     [usuario]
   )
   const idExistente = existente.rows[0]?.id_usuarios ?? null

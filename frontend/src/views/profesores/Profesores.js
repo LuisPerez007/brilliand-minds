@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CButton, CModal, CModalBody, CModalFooter, CModalHeader, CModalTitle } from '@coreui/react'
 import ProfesorFormulario from './componets/ProfesorFormulario'
 import ProfesorTable from './componets/ProfesorTable'
 import { useProfesores } from './hooks/useProfesores'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
 import { FeedbackAlert } from '../../components'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const Profesores = () => {
   const [modalVisible, setModalVisible] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (location.state?.abrirRegistro) {
+      setModalVisible(true)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
   const {
     cargando,
     cargarProfesor,
@@ -99,7 +110,10 @@ const Profesores = () => {
         onClose={cancelarFormulario}
         portal={false}
         size="xl"
-        className="profesor-modal__wrapper"
+        alignment="center"
+        scrollable
+        backdrop="static"
+        className="profesor-modal__wrapper bm-modal-registro"
       >
         <CModalHeader>
           <CModalTitle>{editando ? 'Editar profesor' : 'Registrar profesor'}</CModalTitle>

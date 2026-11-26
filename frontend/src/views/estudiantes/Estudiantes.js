@@ -18,11 +18,22 @@ import { usePadreTutor } from '../padreTutor/hooks/usePadreTutor'
 import PreinscripcionTable from '../preinscripciones/components/PreinscripcionTable'
 import { usePreinscripciones } from '../preinscripciones/hooks/usePreinscripciones'
 import { useHabilitarUsuario } from '../../hooks/useHabilitarUsuario'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { FeedbackAlert } from '../../components'
 
 const Estudiantes = () => {
   const feedbackRef = useRef(null)
   const [modalRegistroVisible, setModalRegistroVisible] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (location.state?.abrirRegistro) {
+      setModalRegistroVisible(true)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
   const [paso, setPaso] = useState(1)
   const [mostrarPreinscripciones, setMostrarPreinscripciones] = useState(false)
   const [solicitudParaAprobar, setSolicitudParaAprobar] = useState(null)
@@ -287,10 +298,12 @@ const Estudiantes = () => {
       <CModal
         visible={modalRegistroVisible}
         onClose={paso === 2 ? cerrarRegistroPadreTutor : cancelarRegistro}
-        backdrop="static"
         portal={false}
-        alignment="center"
         size="xl"
+        backdrop="static"
+        alignment="center"
+        scrollable
+        className="bm-modal-registro"
       >
         <CModalHeader closeButton>
           <CModalTitle>

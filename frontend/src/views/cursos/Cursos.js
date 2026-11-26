@@ -93,7 +93,10 @@ const Cursos = () => {
         onClose={cancelarFormulario}
         portal={false}
         size="xl"
-        className="curso-modal__wrapper"
+        alignment="center"
+        scrollable
+        backdrop="static"
+        className="curso-modal__wrapper bm-modal-registro"
       >
         <CModalHeader>
           <CModalTitle>{editando ? 'Editar Curso' : 'Registrar Curso'}</CModalTitle>

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CButton, CModal, CModalBody, CModalFooter, CModalHeader, CModalTitle } from '@coreui/react'
 import { FeedbackAlert } from '../../components'
 import PadreTutorFormulario from './components/PadreTutorFormulario'
 import PadreTutorTable from './components/PadreTutorTable'
 import { usePadreTutor } from './hooks/usePadreTutor'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const PadreTutor = () => {
   const [modalVisible, setModalVisible] = useState(false)
@@ -39,6 +40,17 @@ const PadreTutor = () => {
     descartar()
     setModalVisible(true)
   }
+
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (location.state?.abrirRegistro) {
+      abrirRegistro()
+      navigate(location.pathname, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
 
   const guardarPadreTutor = async (event) => {
     const guardado = await crearPadreTutor(event)
@@ -89,7 +101,10 @@ const PadreTutor = () => {
         visible={modalVisible}
         onClose={cancelarFormulario}
         size="xl"
-        className="tutor-modal__wrapper"
+        alignment="center"
+        scrollable
+        backdrop="static"
+        className="tutor-modal__wrapper bm-modal-registro"
       >
         <CModalHeader>
           <CModalTitle>{editando ? 'Editar padre o tutor' : 'Registrar padre o tutor'}</CModalTitle>

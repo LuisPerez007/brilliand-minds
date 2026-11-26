@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CButton, CModal, CModalBody, CModalFooter, CModalHeader, CModalTitle } from '@coreui/react'
 import AdministradorFormulario from './components/AdministradorFormulario'
 import AdministradorTable from './components/AdministradorTable'
 import { useAdministradores } from './hooks/useAdministradores'
 import { FeedbackAlert } from '../../../components'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const Administradores = () => {
   const [modalVisible, setModalVisible] = useState(false)
@@ -62,6 +63,17 @@ const Administradores = () => {
     setModalVisible(true)
   }
 
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (location.state?.abrirRegistro) {
+      abrirRegistro()
+      navigate(location.pathname, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
+
   const cancelarFormulario = () => {
     if (editando) {
       descartar()
@@ -97,7 +109,10 @@ const Administradores = () => {
         onClose={cancelarFormulario}
         portal={false}
         size="xl"
-        className="administrador-modal__wrapper"
+        alignment="center"
+        scrollable
+        backdrop="static"
+        className="administrador-modal__wrapper bm-modal-registro"
       >
         <CModalHeader>
           <CModalTitle>{editando ? 'Editar administrador' : 'Registrar administrador'}</CModalTitle>
