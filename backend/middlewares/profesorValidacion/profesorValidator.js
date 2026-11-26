@@ -1,5 +1,4 @@
 import { body } from 'express-validator'
-/// nombre, apellidoPaterno, apellidoMaterno, ci, telefono, email, especialidad
 
 export const validarProfesor = [
   body('nombre').trim().notEmpty().withMessage('El nombre es obligatorio').escape(),
