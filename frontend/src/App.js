@@ -67,11 +67,7 @@ const App = () => {
       setColorMode(theme)
     }
 
-    if (isColorModeSet()) {
-      return
-    }
-
-    setColorMode(storedTheme)
+    setColorMode('light')
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

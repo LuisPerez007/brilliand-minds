@@ -31,6 +31,9 @@ import {
 } from '../../../services/controlPagosParaEstudiantes'
 import { getMostrandoPadresTutores } from '../../../services/padreTutorService'
 import { generarReciboPdf } from '../../utils/generarReciboPdf'
+import RolesChips from '../../gestionAdministrador/gestionAccesos/components/RolesChips'
+import AccesoUsuarioModal from '../../gestionAdministrador/gestionAccesos/components/AccesoUsuarioModal'
+import { hasPermission } from '../../utils/usuario'
 
 const EstudianteTable = ({
   cargando,
@@ -65,6 +68,8 @@ const EstudianteTable = ({
   filtrosColumna,
   setFiltrosColumna,
 }) => {
+  const [cuentaAccesos, setCuentaAccesos] = useState(null)
+  const puedeGestionarAccesos = hasPermission('users.access.manage')
   const [filtroAbierto, setFiltroAbierto] = useState(null)
 
   const obtenerNombreCompleto = (estudiante) =>
@@ -464,29 +469,8 @@ const EstudianteTable = ({
     }
   }
 
-  const DIAS_PARA_INSCRIBIRSE = 10
-
-  const parsearFecha = (valor) => {
-    if (!valor) return null
-    const [anio, mes, dia] = String(valor).slice(0, 10).split('-').map(Number)
-    return new Date(anio, mes - 1, dia)
-  }
-
-  const cursoPermiteInscripcion = (curso) => {
-    const hoy = new Date()
-    hoy.setHours(0, 0, 0, 0)
-
-    const inicio = parsearFecha(curso.fecha_creacion)
-    const fin = parsearFecha(curso.fecha_fin)
-
-    if (fin && hoy > fin) return false
-
-    if (!inicio || hoy < inicio) return true
-
-    const limite = new Date(inicio)
-    limite.setDate(limite.getDate() + DIAS_PARA_INSCRIBIRSE)
-    return hoy <= limite
-  }
+  const cursoSeleccionable = (curso) =>
+    curso.inscripcion_abierta || cursosSeleccionadosSet.has(Number(curso.id_curso))
 
   return (
     <>
@@ -547,6 +531,9 @@ const EstudianteTable = ({
                   {renderFilterHeader('telefono', 'Teléfono')}
                   {renderFilterHeader('email', 'Email')}
                   {renderFilterHeader('registro', 'Registro', 'date')}
+                  <CTableHeaderCell scope="col" className="table-estudiante__head-cell">
+                    Roles
+                  </CTableHeaderCell>
                   {renderFilterHeader('estado', 'Estado', 'select', estadosDisponibles)}
                   <CTableHeaderCell scope="col" className="text-end table-estudiante__head-cell">
                     Acciones
@@ -556,7 +543,7 @@ const EstudianteTable = ({
               <CTableBody>
                 {estudiantes.length === 0 ? (
                   <CTableRow>
-                    <CTableDataCell colSpan={9} className="table-estudiante__empty-results">
+                    <CTableDataCell colSpan={10} className="table-estudiante__empty-results">
                       No se encontraron coincidencias
                     </CTableDataCell>
                   </CTableRow>
@@ -585,6 +572,9 @@ const EstudianteTable = ({
                         {new Date(est.fecha_registro).toLocaleDateString()}
                       </CTableDataCell>
                       <CTableDataCell className="table-estudiante__cell">
+                        <RolesChips roles={est.roles} esSuper={false} />
+                      </CTableDataCell>
+                      <CTableDataCell className="table-estudiante__cell">
                         <StatusBadge status={est.estado || 'inactivo'}>
                           {est.estado || 'Sin estado'}
                         </StatusBadge>
@@ -593,8 +583,9 @@ const EstudianteTable = ({
                         <CButtonGroup size="sm">
                           {est.estado !== 'Activo' ? (
                             <CButton
-                              color="info"
+                              color="secondary"
                               variant="outline"
+                              disabled
                               className="estudiante-table__action"
                             >
                               Bloqueado
@@ -620,15 +611,15 @@ const EstudianteTable = ({
                           </CButton>
                           {est.estado !== 'Activo' ? (
                             <CButton
-                              color="danger"
+                              color="success"
                               variant="outline"
-                              onClick={() => {
-                                ejecutarHabilitarUsuario(est.id_cuenta, 'estudiante')
-                                cargarEstudiantes()
+                              onClick={async () => {
+                                await ejecutarHabilitarUsuario(est.id_cuenta, 'estudiante')
+                                await cargarEstudiantes()
                               }}
                               className="estudiante-table__action"
                             >
-                              Habilitar
+                              Activar
                             </CButton>
                           ) : (
                             <CButton
@@ -637,7 +628,17 @@ const EstudianteTable = ({
                               onClick={() => eliminarEstudiante(est.id_estudiante)}
                               className="estudiante-table__action"
                             >
-                              Eliminar
+                              Dar de baja
+                            </CButton>
+                          )}
+                          {puedeGestionarAccesos && est.id_cuenta && (
+                            <CButton
+                              color="secondary"
+                              variant="outline"
+                              onClick={() => setCuentaAccesos(est.id_cuenta)}
+                              className="estudiante-table__action"
+                            >
+                              Accesos
                             </CButton>
                           )}
                         </CButtonGroup>
@@ -647,6 +648,11 @@ const EstudianteTable = ({
                 )}
               </CTableBody>
             </CTable>
+            <AccesoUsuarioModal
+              idUsuario={cuentaAccesos}
+              visible={cuentaAccesos !== null}
+              onClose={() => setCuentaAccesos(null)}
+            />
             <Paginacion
               page={paginaActual}
               limit={registrosPorPagina}
@@ -718,7 +724,7 @@ const EstudianteTable = ({
             className="estudiante-form__input estudiante-form__select bm-multi-select"
             aria-describedby="estudiante-cursos-ayuda"
           >
-            {cursos.filter(cursoPermiteInscripcion).map((curs) => (
+            {cursos.filter(cursoSeleccionable).map((curs) => (
               <option key={curs.id_curso} value={curs.id_curso}>
                 {curs.nombre}
               </option>
