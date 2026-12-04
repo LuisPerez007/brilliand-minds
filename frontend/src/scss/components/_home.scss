@@ -1,8 +1,11 @@
 
 .home-page {
+  color-scheme: light;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
   min-height: 100vh;
   background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
-  color: var(--text-primary);
+  color: #111827;
 }
 
 .home-header {

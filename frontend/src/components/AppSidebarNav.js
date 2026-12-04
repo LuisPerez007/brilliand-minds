@@ -6,14 +6,10 @@ import SimpleBar from 'simplebar-react'
 import 'simplebar-react/dist/simplebar.min.css'
 
 import { CBadge, CNavLink, CSidebarNav } from '@coreui/react'
-import { obtenerRol } from '../views/utils/usuario'
 
 export const AppSidebarNav = ({ items }) => {
-  const rol = obtenerRol()
-
   const filtrarItems = (itemsToFilter) =>
     itemsToFilter
-      .filter((item) => !item.roles || item.roles.includes(rol))
       .map((item) => {
         if (!item.items) {
           return item
